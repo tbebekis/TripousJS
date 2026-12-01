@@ -2,9 +2,29 @@
 
 [Browse the TripousJS demos](https://tbebekis.github.io/TripousJS/)
 
-TripousJS is the standalone JavaScript and CSS library for Tripous web applications. It brings the browser runtime from Tripous.Avalon into its own repository so the controls and helpers can be maintained and shared across applications. The runtime uses the global `tp` namespace and includes data tables and data sources, a data grid, dialogs, menus, toolbars, and WebDesk components.
+[Tripous.Seven](https://github.com/tbebekis/Tripous.Seven) is a sibling C# framework that uses TripousJS.
 
-`MiniCrm.WebApp` and `MiniCrm.WebRemApp` are planned consumers. During local development, both will reference the same assets project.
+TripousJS is a standalone JavaScript and CSS library that brings classic desktop-style controls and data binding to the browser. It gives you a shared model for building data-entry forms, editable grids, and dialogs with plain HTML and JavaScript. The library uses the global `tp` namespace.
+
+## Data binding
+
+`tp.DataTable` stores data in memory. A `tp.DataColumn` defines a field and its type, and a `tp.DataRow` holds the values for one record. `tp.DataSource` connects the table to bound controls and notifies them when data changes or the current row moves. This lets several controls work with the same records and current row.
+
+`tp.Grid` builds on that model with editable cells, lookup columns, filtering, grouping, and summaries. A lookup column can display a department name while the record stores the department ID. The grid below groups employees by department and region and shows subtotals and grand totals. [Try the grid demo](https://tbebekis.github.io/TripousJS/demos/tp-grid-groups-summaries.html).
+
+![TripousJS grid with nested department and region groups, salary subtotals, and head counts](tp.Grid.png)
+
+## Controls
+
+`tp.Object` provides the event model used by components and data objects. `tp.Component` builds on it and gives a component a DOM element. You can wrap existing HTML or create the element in JavaScript, and configure it with a `CreateParams` object or a `data-setup` attribute. `tp.Control` extends `tp.Component` with common control behavior, including the hooks used by data-bound controls such as the grid.
+
+The library includes text and number editors, combo boxes, lists, trees, menus, toolbars, and layouts. The form below uses `tp.CtrlRow` to align labels with inputs, a list, an image, and a memo. [Try the control row demo](https://tbebekis.github.io/TripousJS/demos/tp-ui-ctrl-row.html).
+
+![TripousJS control rows aligning labels with a text box, country picker, city list, image, memo, and checkbox](tp.ControlRow.png)
+
+`tp.Window` provides the window behavior behind `tp.MessageDialog`. The library also offers helpers such as `tp.YesNoBoxAsync()` so a click handler can await the user's answer. [Try the notification dialogs demo](https://tbebekis.github.io/TripousJS/demos/tp-ui-notification-dialogs.html).
+
+![TripousJS question dialog with Yes and No buttons](tp.MessageDialog.png)
 
 ## Repository structure
 
@@ -58,10 +78,6 @@ dotnet msbuild TripousJS.Demo/TripousJS.Demo.csproj -target:BuildPages
 The output is `TripousJS.Demo/obj/pages/`. To preview the GitHub Pages URL structure locally, serve that output directory as `/TripousJS/`.
 
 For `tbebekis/TripousJS`, select **GitHub Actions** as the source in **Settings → Pages**. The workflow builds and deploys the static output on pushes to `main` and on manual runs. The intended URL is [tbebekis.github.io/TripousJS](https://tbebekis.github.io/TripousJS/).
-
-## Asset provenance
-
-The initial runtime came from Avalon revision `63e1257`, under `SampleApps/TinyERP/tERPWeb/wwwroot/tp/`. The Avalon MSBuild target generated the JavaScript from `wwwroot/js-src` and synchronized the runtime into `WebDemos/tripous/`. The files in the four runtime directories matched the synchronized copies when imported. The catalog and its helper files came from `WebDemos/`.
 
 ## Work on the JavaScript runtime
 

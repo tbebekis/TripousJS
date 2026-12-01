@@ -71,7 +71,10 @@
         <script class="js-code">
             tp.Ready(function () {
                 var Button1 = new tp.Button("#Button1");
-                var Button2 = new tp.Button("#Button2", { Tag: { Source: "markup" } });
+                var Button2 = new tp.Button({
+                    ElementOrSelector: "#Button2",
+                    Tag: { Source: "markup" }
+                });
                 var DynamicButton = new tp.Button({ Parent: "#DynamicButtonHost", Text: "Dynamic", Command: "DYNAMIC_COMMAND" });
         
                 var WriteLog = function (Button, Args) {

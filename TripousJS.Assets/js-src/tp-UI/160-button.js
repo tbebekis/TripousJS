@@ -93,30 +93,20 @@ tp.Button = class extends tp.Component {
     /**
      * Creates a button.
      * @param {tp.CreateParams|object|HTMLElement|string|null|undefined} CreateParams The button create parameters, handle, selector, or null.
-     * @param {object|null|undefined} Options Optional settings used when the first argument is a handle or selector.
      */
-    constructor(CreateParams, Options) {
-        var Params = arguments.length > 1 ? tp.Button.CreateParams(CreateParams, Options) : tp.Button.CreateParams(CreateParams);
-        super(Params);
+    constructor(CreateParams) {
+        super(tp.Button.CreateParams(CreateParams));
     }
 
     // ● protected
     /**
      * Creates normalized button create parameters.
      * @param {tp.CreateParams|object|HTMLElement|string|null|undefined} CreateParams The source create parameters, handle, or selector.
-     * @param {object|null|undefined} Options Optional settings used when CreateParams is a handle or selector.
      * @returns {tp.CreateParams} Returns normalized create parameters.
      */
-    static CreateParams(CreateParams, Options) {
-        var Params;
-        var Element;
-        if (arguments.length > 1 && !tp.IsNil(Options)) {
-            Params = new tp.CreateParams(Options);
-            Params.ElementOrSelector = CreateParams;
-        } else {
-            Params = tp.Component.CreateParams(CreateParams);
-        }
-        Element = tp(Params.ElementOrSelector);
+    static CreateParams(CreateParams) {
+        var Params = tp.Component.CreateParams(CreateParams);
+        var Element = tp(Params.ElementOrSelector);
         if (!(Element instanceof HTMLElement))
             Params.ElementOrSelector = "button";
         return Params;
