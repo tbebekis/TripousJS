@@ -7,7 +7,7 @@
  */
 
 /**
- * Provides sample data helpers for Tripous Web demo pages.
+ * Provides sample data helpers for TripousJS demo pages.
  * This namespace is demo-only and is not part of the Tripous runtime API.
  * @type {object}
  */

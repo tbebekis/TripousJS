@@ -7,7 +7,7 @@
  */
 
 /**
- * Provides helper functions for Tripous Web demo pages.
+ * Provides helper functions for TripousJS demo pages.
  * @type {object}
  */
 var Demos = Demos || {};

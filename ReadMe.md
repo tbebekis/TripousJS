@@ -1,5 +1,7 @@
 # TripousJS
 
+[Browse the TripousJS demos](https://tbebekis.github.io/TripousJS/)
+
 TripousJS is the standalone JavaScript and CSS library for Tripous web applications. It brings the browser runtime from Tripous.Avalon into its own repository so the controls and helpers can be maintained and shared across applications. The runtime uses the global `tp` namespace and includes data tables and data sources, a data grid, dialogs, menus, toolbars, and WebDesk components.
 
 `MiniCrm.WebApp` and `MiniCrm.WebRemApp` are planned consumers. During local development, both will reference the same assets project.
