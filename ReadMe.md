@@ -83,6 +83,20 @@ For `tbebekis/TripousJS`, select **GitHub Actions** as the source in **Settings 
 
 Edit the source fragments in `TripousJS.Assets/js-src/`. Each subfolder produces one bundle under `TripousJS.Assets/wwwroot/js/`, in numeric fragment order followed by file name. The library build and `BuildPages` both invoke the bundler. A fresh checkout regenerates `tp.js`, `tp-Data.js`, `tp-UI.js`, `tp-Grid.js`, and `tp-WebDesk.js`.
 
-## Planned distribution
+## Browser ZIP
 
-The plan is to ship the same runtime assets and version through NuGet for ASP.NET Core, npm for JavaScript, and a JAR published to a Maven repository for Java. The demo pages live in this repository and are built for GitHub Pages.
+When a GitHub Release is published from a version tag such as `v26.12.02.1`, GitHub Actions builds and attaches `TripousJS-26.12.02.1.zip` to that release. Ordinary pushes continue to update the demo site through its own workflow. [GitHub Releases](https://github.com/tbebekis/TripousJS/releases)
+
+Extract the ZIP and open `index.html` for a working grid and dialog example. To use the library in your own site, copy the `tripous/` folder to your static files and use the example's `<link>` and `<script>` tags. Keep the folder structure so the CSS can find its fonts and images.
+
+To build the ZIP locally, run this from the repository root with the .NET 10 SDK, Bash, and `zip` installed.
+
+```sh
+bash Tools/browser-package/build.sh v26.12.02.1
+```
+
+The archive is written to `TripousJS.Assets/obj/browser-package/`.
+
+## Planned package manager distribution
+
+The plan is to ship the same runtime assets and version through NuGet, npm, and Maven.

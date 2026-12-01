@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>TripousJS browser example</title>
+    <link rel="stylesheet" href="tripous/css/tp-Variables.css">
+    <link rel="stylesheet" href="tripous/css/tp.css">
+    <link rel="stylesheet" href="tripous/css/font-awesome.css">
+    <link rel="stylesheet" href="tripous/css/glyphicons.css">
+    <link rel="stylesheet" href="tripous/css/tp-UI.css">
+    <script src="tripous/js/tp.js"></script>
+    <script src="tripous/js/tp-Data.js"></script>
+    <script src="tripous/js/tp-UI.js"></script>
+    <script src="tripous/js/tp-Grid.js"></script>
+    <script src="tripous/js/tp-WebDesk.js"></script>
+</head>
+<body>
+    <main>
+        <h1>TripousJS browser example</h1>
+        <div id="CustomerGrid" style="height: 280px"></div>
+        <button id="AboutButton" type="button">
+            <span class="fa fa-info-circle" aria-hidden="true"></span>
+            About this example
+        </button>
+    </main>
+    <script>
+        tp.Ready(function () {
+            var Customers = new tp.DataTable("Customers");
+            Customers.AddColumn({ Name: "Code", Title: "Code", DataType: tp.DataType.String });
+            Customers.AddColumn({ Name: "Name", Title: "Customer", DataType: tp.DataType.String });
+            Customers.AddRow(["C-001", "Acme Ltd"]);
+            Customers.AddRow(["C-002", "Northwind Traders"]);
+            Customers.AcceptChanges();
+
+            var Grid = new tp.Grid({ ElementOrSelector: "#CustomerGrid", AutoGenerateColumns: true });
+            Grid.DataSource = Customers;
+
+            var AboutButton = new tp.Button("#AboutButton");
+            AboutButton.On(tp.Events.Click, function () {
+                tp.InfoBox("This grid is bound to an in-memory TripousJS data table.");
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+name: Attach browser package to GitHub Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  browser-package:
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Build browser ZIP
+        run: bash Tools/browser-package/build.sh "$RELEASE_TAG"
+      - name: Attach ZIP to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$RELEASE_TAG" "TripousJS.Assets/obj/browser-package/TripousJS-${RELEASE_TAG#v}.zip" --repo "$GITHUB_REPOSITORY"
