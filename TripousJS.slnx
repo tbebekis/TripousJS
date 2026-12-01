@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/Tools/">
+    <Project Path="Tools/TripousWebBundler/TripousWebBundler.csproj" />
+  </Folder>
+  <Project Path="TripousJS.Assets/TripousJS.Assets.csproj" />
+  <Project Path="TripousJS.Demo/TripousJS.Demo.csproj" />
+</Solution>

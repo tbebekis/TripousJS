@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../TripousJS.Assets/TripousJS.Assets.csproj" />
+  </ItemGroup>
+
+  <Target Name="BuildPages">
+    <MSBuild Projects="../TripousJS.Assets/TripousJS.Assets.csproj" Targets="BuildJavaScriptBundles" />
+    <PropertyGroup>
+      <PagesOutput>$(MSBuildProjectDirectory)/obj/pages</PagesOutput>
+    </PropertyGroup>
+    <ItemGroup>
+      <PagesCatalog Include="wwwroot/**/*" />
+      <PagesRuntime Include="../TripousJS.Assets/wwwroot/**/*" />
+    </ItemGroup>
+    <RemoveDir Directories="$(PagesOutput)" />
+    <Copy SourceFiles="@(PagesCatalog)"
+          DestinationFiles="@(PagesCatalog->'$(PagesOutput)/%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(PagesRuntime)"
+          DestinationFiles="@(PagesRuntime->'$(PagesOutput)/tripous/%(RecursiveDir)%(Filename)%(Extension)')" />
+  </Target>
+</Project>
