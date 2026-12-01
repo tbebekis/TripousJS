@@ -1,6 +1,6 @@
 # TripousJS
 
-[Browse the TripousJS demos](https://tbebekis.github.io/TripousJS/)
+[Browse the TripousJS demos](https://tbebekis.github.io/TripousJS/) · [Download the browser ZIP](https://github.com/tbebekis/TripousJS/releases/latest)
 
 [Tripous.Seven](https://github.com/tbebekis/Tripous.Seven) is a sibling C# framework that uses TripousJS.
 
@@ -9,6 +9,30 @@ TripousJS is a standalone JavaScript and CSS library that brings classic desktop
 ## Data binding
 
 `tp.DataTable` stores data in memory. A `tp.DataColumn` defines a field and its type, and a `tp.DataRow` holds the values for one record. `tp.DataSource` connects the table to bound controls and notifies them when data changes or the current row moves. This lets several controls work with the same records and current row.
+
+### Bind a customer table to a grid
+
+Load the TripousJS scripts and styles shown in the [standalone browser example](Tools/browser-package/index.html). Add a host element, then run the JavaScript after the DOM is ready.
+
+```html
+<div id="CustomerGrid" style="height: 280px"></div>
+```
+
+```js
+tp.Ready(function () {
+    var Customers = new tp.DataTable("Customers");
+    Customers.AddColumn({ Name: "Code", Title: "Code", DataType: tp.DataType.String });
+    Customers.AddColumn({ Name: "Name", Title: "Customer", DataType: tp.DataType.String });
+    Customers.AddRow(["C-001", "Acme Ltd"]);
+    Customers.AddRow(["C-002", "Northwind Traders"]);
+    Customers.AcceptChanges();
+
+    var Grid = new tp.Grid({ ElementOrSelector: "#CustomerGrid", AutoGenerateColumns: true });
+    Grid.DataSource = Customers;
+});
+```
+
+The grid builds its columns from the table and displays both customer records. To try it locally, extract the browser ZIP and open its `index.html`. The same page includes a button that opens a TripousJS dialog.
 
 `tp.Grid` builds on that model with editable cells, lookup columns, filtering, grouping, and summaries. A lookup column can display a department name while the record stores the department ID. The grid below groups employees by department and region and shows subtotals and grand totals. [Try the grid demo](https://tbebekis.github.io/TripousJS/demos/tp-grid-groups-summaries.html).
 
