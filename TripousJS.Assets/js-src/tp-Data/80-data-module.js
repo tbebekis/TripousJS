@@ -121,8 +121,14 @@ tp.DataModule = class extends tp.Object {
         this.ItemTableName = "";
         this.State = tp.DataMode.None;
         this.QueryNames = [];
-        this.StockNames = [];
+        /** @type {tp.DataTable[]} Stock tables returned by the server. */
+        this.Stocks = [];
         this.DataSet = new tp.DataSet();
+        /**
+         * Names of the item tables in a Seven packet, or null for the Avalon DataSet contract.
+         * @type {string[]|null}
+         */
+        this.fItemTableNames = null;
         this.LastSelectName = "";
         this.LastFilters = [];
         /**
@@ -236,7 +242,7 @@ tp.DataModule = class extends tp.Object {
      * @returns {object} Returns a plain object.
      */
     toJSON() {
-        return {
+        var Result = {
             Name: this.Name,
             Title: this.Title,
             TitleKey: this.TitleKey,
@@ -255,9 +261,16 @@ tp.DataModule = class extends tp.Object {
             ItemTableName: this.ItemTableName,
             State: this.State,
             QueryNames: this.QueryNames.slice(),
-            StockNames: this.StockNames.slice(),
-            DataSet: this.DataSet.toJSON()
+            Stocks: this.Stocks.map(function (Table) { return Table.toJSON(); }),
         };
+        if (this.fItemTableNames === null) {
+            Result.DataSet = this.DataSet.toJSON();
+        } else {
+            var ListTable = this.tblList;
+            Result.ListTable = ListTable ? ListTable.toJSON() : null;
+            Result.Tables = this.fItemTableNames.map(Name => this.FindTable(Name).toJSON());
+        }
+        return Result;
     }
     /**
      * Normalizes a row value for server round-trips.
@@ -298,20 +311,25 @@ tp.DataModule = class extends tp.Object {
         var Tables = [];
         var Index;
         var Table;
-        if (this.DataSet instanceof tp.DataSet) {
-            for (Index = 0; Index < this.DataSet.Tables.length; Index++) {
-                Table = this.DataSet.Tables[Index];
-                Tables.push({
-                    Name: Table.Name,
-                    KeyField: Table.KeyField,
-                    MasterField: Table.MasterField,
-                    DetailField: Table.DetailField,
-                    MasterTableName: Table.MasterTableName,
-                    AutoGenerateGuidKeys: Table.AutoGenerateGuidKeys,
-                    Rows: Table.Rows.map(function (Row) { return this.CreateDataRowJson(Row); }, this),
-                    Deleted: Table.Deleted.map(function (Row) { return this.CreateDataRowJson(Row); }, this)
-                });
-            }
+        var SourceTables = this.DataSet.Tables;
+        if (this.fItemTableNames !== null) {
+            SourceTables = this.fItemTableNames.map(Name => this.FindTable(Name));
+        }
+        for (Index = 0; Index < SourceTables.length; Index++) {
+            Table = SourceTables[Index];
+            Tables.push({
+                Name: Table.Name,
+                KeyField: Table.KeyField,
+                MasterField: Table.MasterField,
+                DetailField: Table.DetailField,
+                MasterTableName: Table.MasterTableName,
+                AutoGenerateGuidKeys: Table.AutoGenerateGuidKeys,
+                Rows: Table.Rows.map(function (Row) { return this.CreateDataRowJson(Row); }, this),
+                Deleted: Table.Deleted.map(function (Row) { return this.CreateDataRowJson(Row); }, this)
+            });
+        }
+        if (this.fItemTableNames !== null) {
+            return { Name: this.Name, State: this.State, ItemTableName: this.ItemTableName, Tables: Tables };
         }
         return {
             Name: this.Name,
@@ -348,9 +366,21 @@ tp.DataModule = class extends tp.Object {
         this.ItemTableName = Source.ItemTableName || "";
         this.State = tp.IsNumber(Source.State) ? Source.State : tp.DataMode.None;
         this.QueryNames = tp.IsArray(Source.QueryNames) ? Source.QueryNames.slice() : [];
-        this.StockNames = tp.IsArray(Source.StockNames) ? Source.StockNames.slice() : [];
-        if (tp.IsObject(Source.DataSet))
+        this.Stocks = tp.IsArray(Source.Stocks) ? Source.Stocks.map(function (Table) {
+            return new tp.DataTable(Table);
+        }) : [];
+        if (tp.IsArray(Source.Tables)) {
+            this.fItemTableNames = Source.Tables.map(Table => Table.Name);
+            var Tables = Source.Tables.slice();
+            if (tp.IsObject(Source.ListTable)) {
+                this.ListTableName = Source.ListTable.Name;
+                Tables.unshift(Source.ListTable);
+            }
+            this.DataSet.Assign({ Name: this.Name, Tables: Tables });
+        } else if (tp.IsObject(Source.DataSet)) {
+            this.fItemTableNames = null;
             this.DataSet.Assign(Source.DataSet);
+        }
     }
     /**
      * Returns true when this module has added, modified, or deleted rows.

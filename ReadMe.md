@@ -54,7 +54,18 @@ The library includes text and number editors, combo boxes, lists, trees, menus, 
 
 - `TripousJS.Assets` is a Razor Class Library with package ID `TripousJS`. Its `wwwroot` contains the shared CSS, fonts, images, and generated JavaScript bundles. ASP.NET Core serves them under `/_content/TripousJS/`.
 - `TripousJS.Demo` is an ASP.NET Core MVC application that references the library and hosts the catalog of 107 interactive HTML demos. The same catalog and pages are used for GitHub Pages.
+- `TripousJS.Tests` contains JavaScript unit tests.
 - `Tools/TripousWebBundler` appears under `Tools` in the solution and builds the five JavaScript bundles from the source fragments in `TripousJS.Assets/js-src/`.
+
+## Run the JavaScript unit tests
+
+With the .NET 10 SDK and Node.js 24 installed, run the following command from the repository root.
+
+```sh
+dotnet test TripousJS.Tests/TripousJS.Tests.csproj
+```
+
+The test project regenerates the runtime bundles and runs the `*.test.cjs` files with Node's built-in test runner.
 
 ## Run the demos
 

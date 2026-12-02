@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <Target Name="RunJavaScriptUnitTests" BeforeTargets="VSTest">
+    <MSBuild Projects="../TripousJS.Assets/TripousJS.Assets.csproj" Targets="BuildJavaScriptBundles" />
+    <Exec Command="node --test --test-isolation=none" WorkingDirectory="$(MSBuildProjectDirectory)" />
+  </Target>
+</Project>

@@ -1,0 +1,135 @@
+const assert = require("node:assert/strict");
+const test = require("node:test");
+const { loadRuntime } = require("./load-runtime.cjs");
+
+function createResponse(tp) {
+    return {
+        DataModule: {
+            QueryNames: ["All"],
+            Stocks: [{
+                Name: "Countries",
+                Columns: [{ Name: "Name", DataType: tp.DataType.String }],
+                Rows: [{ State: tp.DataRowState.Unchanged, Data: ["Greece"] }]
+            }]
+        }
+    };
+}
+
+test("assigns stock tables, columns and rows from a server response", () => {
+    const tp = loadRuntime();
+    const module = new tp.DataModule();
+
+    module.AssignDataModulePacket(createResponse(tp));
+
+    assert.equal(module.Stocks.length, 1);
+    const table = module.Stocks[0];
+    assert.ok(table instanceof tp.DataTable);
+    assert.equal(table.Name, "Countries");
+    assert.ok(table.Columns[0] instanceof tp.DataColumn);
+    assert.ok(table.Rows[0] instanceof tp.DataRow);
+    assert.equal(table.Rows[0].toJSON().Data[0], "Greece");
+    assert.equal(module.QueryNames[0], "All");
+});
+
+test("restores stock tables from a snapshot", () => {
+    const tp = loadRuntime();
+    const module = new tp.DataModule();
+    module.AssignDataModulePacket(createResponse(tp));
+
+    const snapshot = module.CreateSnapshot();
+    const restored = new tp.DataModule(snapshot);
+
+    assert.equal(Object.hasOwn(snapshot, "StockNames"), false);
+    assert.notEqual(restored.Stocks[0], module.Stocks[0]);
+    assert.ok(restored.Stocks[0] instanceof tp.DataTable);
+    assert.equal(restored.Stocks[0].Rows[0].toJSON().Data[0], "Greece");
+});
+
+test("clears previous stocks when the next response omits Stocks", () => {
+    const tp = loadRuntime();
+    const module = new tp.DataModule();
+    module.AssignDataModulePacket(createResponse(tp));
+
+    module.AssignDataModulePacket({ DataModule: { StockNames: ["Countries"] } });
+
+    assert.equal(module.Stocks.length, 0);
+});
+
+function createSevenCustomer(tp) {
+    return {
+        DataModule: {
+            Name: "Customer",
+            ItemTableName: "Customer",
+            State: tp.DataMode.Edit,
+            ListTable: {
+                Name: "CustomerList",
+                Columns: [{ Name: "Id", DataType: tp.DataType.String }],
+                Rows: [{ State: tp.DataRowState.Unchanged, Data: ["C-1"] }]
+            },
+            Tables: [{
+                Name: "Customer",
+                Details: ["Contact"],
+                Columns: [{ Name: "Id", DataType: tp.DataType.String }],
+                Rows: [{ State: tp.DataRowState.Unchanged, Data: ["C-1"] }]
+            }, {
+                Name: "Contact",
+                MasterTableName: "Customer",
+                MasterField: "Id",
+                DetailField: "CustomerId",
+                Columns: ["Id", "CustomerId", "Phone"].map(Name => ({ Name, DataType: tp.DataType.String })),
+                Rows: [{ State: tp.DataRowState.Unchanged, Data: ["P-1", "C-1", "100"] }]
+            }],
+            Stocks: createResponse(tp).DataModule.Stocks
+        }
+    };
+}
+
+test("loads a Seven customer list, item, detail and stocks from a module response", () => {
+    const tp = loadRuntime();
+    const Module = new tp.DataModule();
+    Module.AssignDataModulePacket(createSevenCustomer(tp));
+
+    assert.equal(Module.tblList.Rows[0].Get("Id"), "C-1");
+    assert.equal(Module.Id, "C-1");
+    const tblContact = Module.FindTable("Contact");
+    assert.equal(tblContact.DataSet.FindTable(tblContact.MasterTableName), Module.tblItem);
+    assert.equal(tblContact.Rows[0].Get("Phone"), "100");
+    assert.equal(Module.Stocks[0].Rows[0].Get("Name"), "Greece");
+});
+
+test("commits only the Seven item tables and their row states after restoring a snapshot", async () => {
+    const tp = loadRuntime();
+    const Module = new tp.DataModule(createSevenCustomer(tp).DataModule);
+    Module.CaptureCancelSnapshot();
+    Module.Cancel();
+    Module.DataSet.AddTable("Lookup");
+    Module.FindTable("Contact").Rows[0].Set("Phone", "200");
+
+    let Sent;
+    tp.AjaxRequest.Execute = async (Operation, Params) => {
+        assert.equal(Operation, "DataModule.Commit");
+        Sent = JSON.parse(JSON.stringify(Params));
+        return createSevenCustomer(tp);
+    };
+    await Module.Commit();
+
+    assert.equal(Sent.ModuleName, "Customer");
+    assert.equal(Object.hasOwn(Sent.DataModule, "DataSet"), false);
+    assert.equal(Object.hasOwn(Sent.DataModule, "ListTable"), false);
+    assert.equal(Object.hasOwn(Sent.DataModule, "Stocks"), false);
+    assert.deepEqual(Sent.DataModule.Tables.map(Table => Table.Name), ["Customer", "Contact"]);
+    assert.deepEqual(Sent.DataModule.Tables[1].Rows[0], {
+        State: tp.DataRowState.Modified,
+        Data: ["P-1", "C-1", "200"]
+    });
+});
+
+test("retains the Avalon DataSet contract for legacy module packets", () => {
+    const tp = loadRuntime();
+    const Flat = createSevenCustomer(tp).DataModule;
+    const Module = new tp.DataModule({ Name: Flat.Name, DataSet: { Tables: Flat.Tables } });
+
+    assert.equal(Module.FindTable("Contact").Rows[0].Get("Phone"), "100");
+    assert.equal(Module.toDataJSON().DataSet.Tables.length, 2);
+    assert.equal(Object.hasOwn(Module.toDataJSON(), "Tables"), false);
+});
