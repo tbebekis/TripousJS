@@ -162,7 +162,7 @@ tp.GridInplaceEditorTextBox = class extends tp.GridInplaceEditor {
      * @returns {void}
      */
     CreateControl() {
-        this.fTextBox = new tp.TextBox();
+        this.fTextBox = new tp.TextBox({ Id: tp.SafeId("GridEditorInput") });
         tp.AddClass(this.fTextBox.Handle, tp.Classes.GridInplaceEditor);
         tp.AddClass(this.fTextBox.Handle, tp.Classes.NoBrowserAppearance);
         this.fTextBox.TextAlign = tp.Alignment.ToText(this.Column.Alignment);
@@ -250,6 +250,7 @@ tp.GridInplaceEditorCheckBox = class extends tp.GridInplaceEditor {
         this.fControl = new tp.Component();
         tp.AddClass(this.fControl.Handle, tp.Classes.GridInplaceEditorCheckBox);
         this.fCheckBox = this.Column.Handle.ownerDocument.createElement("input");
+        this.fCheckBox.id = tp.SafeId("GridCheckBox");
         this.fCheckBox.type = "checkbox";
         this.fControl.Handle.appendChild(this.fCheckBox);
     }
@@ -403,21 +404,28 @@ tp.GridInplaceEditorLocator = class extends tp.GridInplaceEditor {
      * @returns {void}
      */
     ShowControl() {
-        var Self = this;
-        this.fLocatorBox.ReadOnly = this.Column.ReadOnly === true;
-        this.fLocatorBox.EnsureInfoAsync().then(function () {
-            var Input;
-            Self.fLocatorBox.RefreshInputValuesFromTargetRow();
-            Input = Self.GetInput();
-            if (Input) {
-                setTimeout(function () {
-                    Input.focus();
-                    Input.select();
-                }, 0);
+        const Box = this.fLocatorBox;
+        const Grid = this.Column.Grid;
+        const Row = Box.GetTargetRow();
+        Box.ReadOnly = this.Column.ReadOnly === true;
+        Box.EnsureInfoAsync().then(() => {
+            if (Grid.Editor !== this || Box.GetTargetRow() !== Row) {
+                return;
             }
-        }).catch(function (e) {
-            if (tp.LogBox && tp.LogBox.AppendLine)
-                tp.LogBox.AppendLine("Grid locator refresh failed: " + tp.ExceptionText(e));
+
+            Box.RefreshInputValuesFromTargetRow();
+            const Input = this.GetInput();
+            if (Input) {
+                Input.focus({ preventScroll: true });
+                Input.select();
+            }
+        }).catch(Error => {
+            const Message = "Could not load the reference: " + tp.ExceptionText(Error);
+            if (Grid.Editor === this && Box.GetTargetRow() === Row) {
+                tp.ErrorNote(Message);
+            } else if (tp.LogBox && tp.LogBox.AppendLine) {
+                tp.LogBox.AppendLine(Message);
+            }
         });
     }
     /**
@@ -437,16 +445,15 @@ tp.GridInplaceEditorLocator = class extends tp.GridInplaceEditor {
         this.fLocatorBox.CancelOperation();
     }
     /**
-     * Returns true when an element is inside this editor control or its drop-down.
+     * Returns true when an element is inside the editor, its drop-down, or its reference menu.
      * @param {HTMLElement} Element The element.
      * @returns {boolean} Returns true when contained.
      */
     ContainsHandle(Element) {
+        const Box = this.fLocatorBox;
         return super.ContainsHandle(Element)
-            || this.fLocatorBox
-            && this.fLocatorBox.fDropDownBox
-            && tp.IsElement(this.fLocatorBox.fDropDownBox.Handle)
-            && tp.ContainsElement(this.fLocatorBox.fDropDownBox.Handle, Element);
+            || Boolean(Box?.fDropDownBox?.Handle?.contains(Element))
+            || Boolean(Box?.ReferenceContextMenu?.Menu?.Handle?.contains(Element));
     }
     /**
      * Renders the cell.

@@ -1192,6 +1192,7 @@ tp.ControlBar = class extends tp.Component {
     AddCheckBox(Text, IsChecked) {
         var Result = this.Document.createElement("label");
         var Box = this.Document.createElement("input");
+        Box.id = tp.SafeId("ToolBarCheckBox");
         Box.type = "checkbox";
         Box.checked = IsChecked === true;
         Result.appendChild(Box);

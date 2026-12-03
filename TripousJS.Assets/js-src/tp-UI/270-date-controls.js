@@ -756,6 +756,7 @@ tp.DateBox = class extends tp.Control {
         this.Handle.appendChild(ControlContainer);
         this.fControlContainer = ControlContainer;
         this.fTextBox = this.Document.createElement("input");
+        this.fTextBox.id = tp.SafeId("DateBoxInput");
         this.fTextBox.type = "text";
         this.fTextBox.spellcheck = false;
         this.fTextBox.className = tp.Classes.Text;

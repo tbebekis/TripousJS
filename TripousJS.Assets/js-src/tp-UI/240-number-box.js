@@ -542,6 +542,7 @@ tp.HtmlNumberBoxEx = class extends tp.Control {
      */
     CreateInnerControls() {
         this.fTextBox = this.Document.createElement("input");
+        this.fTextBox.id = tp.SafeId("NumberBoxInput");
         this.fTextBox.type = "number";
         this.fTextBox.className = tp.Classes.Text;
         this.fTextBox.step = "0.1";

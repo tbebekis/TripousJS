@@ -828,6 +828,11 @@ fieldset.tp-GroupBox legend {
 /*---------------------------------------------------------------------------------------
   web data form
 ---------------------------------------------------------------------------------------*/
+.tp-WebDesk-LocatorForm {
+    min-width: 0;
+    width: 100%;
+}
+
 .tp-WebDataForm {
     position: relative;
     display: grid;
@@ -842,6 +847,69 @@ fieldset.tp-GroupBox legend {
 .tp-WebDataForm-ToolBar {
     padding: 2px 0;
     border-bottom: var(--Border);
+}
+
+.tp-WebDataForm-FactBoxTabs {
+    height: 100%;
+    min-height: 0;
+}
+
+.tp-WebDataForm-FactBoxHeading {
+    margin: .85rem 0 .4rem;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.tp-WebDataForm-DataFactBoxPage {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    height: 100%;
+}
+
+.tp-WebDataForm-DataFactBoxGridHost {
+    flex: 1;
+    min-height: 10rem;
+}
+
+.tp-WebDataForm-HomeMenu {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: .2rem;
+    border: var(--Border);
+    background-color: var(--BackColor);
+    color: var(--FontColor2);
+    box-shadow: 0 4px 12px var(--ShadowColor);
+}
+
+.tp-WebDataForm-HomeMenu button {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    gap: .4rem;
+    padding: .25rem .5rem;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+}
+
+.tp-WebDataForm-HomeMenu button::before {
+    content: "";
+    width: 1em;
+}
+
+.tp-WebDataForm-HomeMenu button[aria-checked="true"]::before {
+    content: "✓";
+}
+
+.tp-WebDataForm-HomeMenu button:disabled {
+    opacity: .55;
+}
+
+.tp-WebDataForm-HomeMenu button:not(:disabled):hover {
+    background-color: var(--HoverColor);
 }
 
 .tp-WebDataForm-Body {

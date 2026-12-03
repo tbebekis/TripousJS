@@ -135,6 +135,9 @@ tp.CheckBox = class extends tp.Control {
                 this.Handle.appendChild(this.elText);
             }
         }
+        if (tp.IsBlank(this.fCheckBox.id) && tp.IsBlank(this.fCheckBox.name)) {
+            this.fCheckBox.id = tp.SafeId("CheckBoxInput");
+        }
     }
     /**
      * Binds the control to its data source.

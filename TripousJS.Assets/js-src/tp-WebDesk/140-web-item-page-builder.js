@@ -111,6 +111,38 @@ tp.WebDetailDatePartColumn = class extends tp.GridColumn {
     }
 };
 
+// ● web date display box
+/**
+ * Displays a read-only date using the bound field's format and its original offset.
+ */
+tp.WebDateDisplayBox = class extends tp.TextBox {
+    /**
+     * Formats the bound date without shifting it to the browser's time zone.
+     * @param {*} Value The bound value.
+     * @returns {string|null} The display text.
+     */
+    DataValueToDataProperty(Value) {
+        const Parts = tp.WebDetailDatePartColumn.MatchDateTime(Value);
+        const Format = this.DataColumn?.DisplayFormat;
+        if (!this.ReadOnly || !Parts || tp.IsBlank(Format)) {
+            return super.DataValueToDataProperty(Value);
+        }
+
+        const Offset = Parts[4] ?? "Z";
+        let OffsetMinutes = 0;
+        if (Offset !== "Z") {
+            const Sign = Offset.startsWith("-") ? -1 : 1;
+            OffsetMinutes = Sign * (Number(Offset.slice(1, 3)) * 60 + Number(Offset.slice(4, 6)));
+        }
+        const DateValue = new Date(Parts[1] + "T" + (Parts[2] ?? "00:00") + (Parts[3] ?? ":00") + Offset);
+        if (!tp.IsValidDate(DateValue)) {
+            return super.DataValueToDataProperty(Value);
+        }
+        return tp.FormatDateTime(DateValue, Format, OffsetMinutes);
+    }
+};
+tp.Ui.RegisterType("WebDateDisplayBox", tp.WebDateDisplayBox);
+
 // ● web item page builder
 /**
  * Builds the first generated WebDesk item page surface from a data module item table.
@@ -155,6 +187,11 @@ tp.WebItemPageBuilder = class {
          * @type {tp.Grid[]}
          */
         this.DetailGrids = [];
+        /**
+         * Tracks whether a grid had rows when its columns last fitted.
+         * @type {WeakMap<tp.Grid, boolean>}
+         */
+        this.FittedDetailGrids = new WeakMap();
         /**
          * The root tab control.
          * @type {tp.TabControl|null}
@@ -457,26 +494,71 @@ tp.WebItemPageBuilder = class {
             return false;
         if (Column.IsForeignKeyField && !Column.IsLocator)
             return false;
-        if (Column.IsBlob || Column.IsImage)
+        const IsTextMemo = Column.DataType === tp.DataType.TextBlob && (Column.IsMemo || Column.IsLargeMemo);
+        if (Column.IsImage || (Column.IsBlob && !IsTextMemo))
             return false;
-        return true;
+        if (Column.IsLocator)
+            return true;
+
+        // Scalar locator inputs already display these mapped values.
+        return !Table.Locators?.Items.some(Locator => {
+            const Reference = Table.FindColumn(Locator.MapPlan?.ReferenceField || "");
+            if (!Reference?.IsLocator || !this.CanRenderColumn(Reference, Table)) {
+                return false;
+            }
+            const Inputs = Locator.GetInputFields(false);
+            return Locator.MapPlan.Items.some(Item =>
+                tp.IsSameText(Item.TargetField, Column.Name)
+                && Inputs.some(Name => tp.IsSameText(Name, Item.SourceField)));
+        });
     }
     /**
-     * Returns true when a column should be rendered inside a detail grid.
+     * Returns true when the field is eligible for a detail grid column.
      * @param {tp.DataColumn} Column The data column.
-     * @param {tp.DataTable} Table The detail table.
-     * @returns {boolean} Returns true when the column should be rendered.
+     * @param {tp.DataTable} Table The item table.
+     * @returns {boolean} True for eligible fields.
      */
-    CanRenderDetailGridColumn(Column, Table) {
+    IsDetailGridField(Column, Table) {
         if (!(Column instanceof tp.DataColumn) || !(Table instanceof tp.DataTable))
             return false;
         if (!Column.IsBindable)
             return false;
         if (!tp.IsBlank(Table.MasterTableName) && tp.IsSameText(Column.Name, Table.DetailField))
             return false;
-        if (Column.IsMemo || Column.IsLargeMemo || Column.IsImage)
+        return !Column.IsMemo && !Column.IsLargeMemo && !Column.IsImage;
+    }
+    /**
+     * Returns true when a column should be rendered inside a detail grid.
+     * @param {tp.DataColumn} Column The data column.
+     * @param {tp.DataTable} Table The item table.
+     * @returns {boolean} True for visible detail fields.
+     */
+    CanRenderDetailGridColumn(Column, Table) {
+        if (!this.IsDetailGridField(Column, Table)) {
             return false;
-        return true;
+        }
+        if (!Column.IsLocator) {
+            return true;
+        }
+
+        // The grid attaches the locator to visible mapped search columns.
+        return !Table.Locators?.Items.some(Locator => {
+            if (!tp.IsSameText(Locator.MapPlan?.ReferenceField, Column.Name)) {
+                return false;
+            }
+            let SearchFields = Locator.GetSearchFields(true);
+            if (SearchFields.length === 0) {
+                SearchFields = Locator.GetSearchFields(false);
+            }
+            return Locator.MapPlan.Items.some(Item => {
+                if (tp.IsSameText(Item.TargetField, Column.Name)
+                    || !SearchFields.some(Name => tp.IsSameText(Name, Item.SourceField))) {
+                    return false;
+                }
+                const Target = Table.FindColumn(Item.TargetField);
+                return this.IsDetailGridField(Target, Table) && !Target.IsLocator;
+            });
+        });
     }
     /**
      * Returns the display group name for a column.
@@ -556,11 +638,18 @@ tp.WebItemPageBuilder = class {
             ReadOnly: this.IsReadOnlyColumn(Column),
             TableName: Table ? Table.Name : ""
         };
+        if (Result.ReadOnly && !tp.IsBlank(Column.DisplayFormat)
+            && (Column.DataType === tp.DataType.Date || Column.DataType === tp.DataType.DateTime)
+            && (Result.TypeName === "TextBox" || Result.TypeName === "HtmlDateBox")) {
+            Result.TypeName = "WebDateDisplayBox";
+        }
         if (Column.MaxLength > 0)
             Result.MaxLength = Column.MaxLength;
         if (Column.Decimals >= 0)
             Result.Decimals = Column.Decimals;
         if (Column.IsLocator) {
+            // Binding can query the locator as soon as the control receives a data source.
+            Result.DataSource = null;
             Result.LocatorName = Column.Locator;
             Result.ModuleName = this.Form ? this.Form.ModuleName : "";
             Result.ReferenceField = Column.Name;
@@ -694,6 +783,10 @@ tp.WebItemPageBuilder = class {
         if (Row.Control instanceof tp.Control) {
             Row.Control.ToolTip = Column.DisplayToolTip;
             this.ApplyReferenceContextMenu(Row.Control);
+            this.ApplyComboBoxListSource(Row.Control);
+            if (Row.Control instanceof tp.LocatorBox) {
+                Row.Control.DataSource = this.DataSource;
+            }
             this.Controls.push(Row.Control);
         }
         return Row;
@@ -1027,18 +1120,31 @@ tp.WebItemPageBuilder = class {
      * @returns {void}
      */
     ApplyDetailGridReferenceMenus(Grid) {
-        var Index;
-        var Column;
-        var Menu;
-        if (!(Grid instanceof tp.Grid))
+        if (!(Grid instanceof tp.Grid)) {
             return;
-        for (Index = 0; Index < Grid.Columns.length; Index++) {
-            Column = Grid.Columns[Index];
-            if (!(Column instanceof tp.GridColumn) || Column.IsLocator !== true || Column.ReadOnly === true)
+        }
+
+        const Table = Grid.DataSource?.Table;
+        for (const Column of Grid.Columns) {
+            if (!(Column instanceof tp.GridColumn) || !Column.IsLocator || Column.ReadOnly) {
                 continue;
-            Menu = new tp.ReferenceContextMenu({
-                Host: this
-            });
+            }
+
+            Column.LocatorModuleName = Column.LocatorModuleName || this.Form?.ModuleName || "";
+            Column.LocatorTableName = Column.LocatorTableName || Table?.Name || "";
+            if (Column.LocatorFields.length === 0) {
+                const Locator = Table?.Locators?.Items.find(Item =>
+                    tp.IsSameText(Item.MapPlan?.ReferenceField, Column.LocatorReferenceField));
+                if (Locator) {
+                    const Fields = Locator.GetInputFields(true);
+                    Column.LocatorFields = Fields;
+                    if (Column.LocatorSearchFields.length === 0) {
+                        Column.LocatorSearchFields = Fields;
+                    }
+                }
+            }
+
+            const Menu = new tp.ReferenceContextMenu({ Host: this });
             Column.ReferenceContextMenu = Menu;
             this.ReferenceMenus.push(Menu);
         }
@@ -1566,16 +1672,34 @@ tp.WebItemPageBuilder = class {
         this.RefreshDetailGridLayout();
     }
     /**
-     * Refreshes detail grid layout after tab changes.
+     * Lays out visible detail grids and fits their columns when first shown.
      * @returns {void}
      */
     RefreshDetailGridLayout() {
-        setTimeout(() => {
-            this.DetailGrids.forEach(function (Grid) {
-                if (Grid instanceof tp.Grid && !Grid.IsDisposed)
-                    Grid.RefreshLayout();
-            });
-        }, 0);
+        requestAnimationFrame(() => {
+            for (const Grid of this.DetailGrids) {
+                if (!(Grid instanceof tp.Grid) || Grid.IsDisposed || Grid.Editor || !Grid.Handle?.getClientRects().length) {
+                    continue;
+                }
+
+                Grid.RefreshLayout();
+                const HasRows = (Grid.DataSource?.Rows.length ?? 0) > 0;
+                if (this.FittedDetailGrids.get(Grid) === HasRows) {
+                    continue;
+                }
+
+                Grid.BestFitColumns();
+                for (const Column of Grid.Columns) {
+                    if (Column instanceof tp.WebDetailDatePartColumn) {
+                        Column.SetWidth(Math.max(Column.Width, Column.IsTime ? 64 : 104));
+                    } else if (Column.IsLocator && Column.Width < 80) {
+                        Column.SetWidth(80);
+                    }
+                }
+                Grid.RefreshLayout();
+                this.FittedDetailGrids.set(Grid, HasRows);
+            }
+        });
     }
     /**
      * Builds the top table page content.

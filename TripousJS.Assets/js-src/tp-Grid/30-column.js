@@ -98,6 +98,7 @@ tp.GridColumn = class extends tp.Object {
         this.fGroupCell = CreateDiv(tp.Classes.GroupCell);
         this.fFilterCell = CreateDiv(tp.Classes.FilterCell);
         this.fFilterCellTextBox = this.Handle.ownerDocument.createElement("input");
+        this.fFilterCellTextBox.id = tp.SafeId("GridFilterInput");
         this.fFilterCellTextBox.type = "text";
         this.fFilterCellTextBox.spellcheck = false;
         tp.GridColumn.SetInfo(this.fFilterCellTextBox, this);

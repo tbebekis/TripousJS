@@ -2338,96 +2338,54 @@ tp.Grid = class extends tp.Control  {
     }
 
     /**
-    Adjusts the width of columns so that columns fit their content in the optimal way.
-    If a Column is passed then just that column is considered.
-    @param {number | string | tp.GridColumn} [Column] Optional.
-    */
+     * Fits visible columns to their captions and any bound row values.
+     * @param {number|string|tp.GridColumn} [Column] The optional column to fit.
+     * @returns {void}
+     */
     BestFitColumns(Column = null) {
+        const Selected = this.GetColumn(Column);
+        const Columns = (Selected ? [Selected] : this.Columns).filter(Item => Item.Visible);
+        if (Columns.length === 0) {
+            return;
+        }
+        const Header = Columns.find(Item => Item.Handle.getClientRects().length)?.Handle;
 
-        var i, ln, j, jln, el, v, Text, Row,
-            SourceElement,  // HTMLElement
-            Node,           // tp.GridNode
-            Rows = [],
-            DataColumnList = [],
-            A = [],
-            Info;           // tp.GridElementInfo
-
-
-
-        // find a data cell to be used as SourceElement
-        for (var Index in this.Cache) {
-            el = this.Cache[Index];
-            if (tp.IsHTMLElement(el)) {
-                Info = this.GetElementInfo(el);
-                Node = Info.Node;
-                if (Node.IsRow) {
-                    el = tp.Select(el, '.' + tp.Classes.GridCell);
-                    if (tp.IsHTMLElement(el)) {
-                        SourceElement = el;
-                        break;
-                    }
+        let Cell = null;
+        for (const Element of Object.values(this.Cache)) {
+            if (tp.IsHTMLElement(Element) && this.GetElementInfo(Element)?.Node?.IsRow) {
+                Cell = tp.Select(Element, "." + tp.Classes.GridCell);
+                if (Cell) {
+                    break;
                 }
             }
-
-
         }
 
-        // data cell found
-        if (tp.IsHTMLElement(SourceElement)) {
-            var Plus = 12;
-
-            Column = this.GetColumn(Column);
-
-            // get the data column(s)
-            if (Column) {
-                DataColumnList.push(Column);
-            } else {
-                for (i = 0, ln = this.Columns.length; i < ln; i++) {
-                    if (this.Columns[i].DataColumn && (this.Columns[i].DataIndex !== -1)) {
-                        DataColumnList.push(this.Columns[i]);
-                    }
-                }
-            }
-
-
-            if (DataColumnList.length > 0) {
-                el = tp.TextSizeInfo.CreateRulerElement(SourceElement);
-
-                // measure column captions first
-                for (i = 0, ln = DataColumnList.length; i < ln; i++) {
-                    v = tp.TextSizeInfo.WidthOf(DataColumnList[i].Text, el);
-                    A.push(v);
-                }
-
-                // measure data row cells
-                Rows = this.DataSource.Rows;
-
-                for (j = 0, jln = Rows.length; j < jln; j++) {
-                    Row = Rows[j];
-
-                    for (i = 0, ln = DataColumnList.length; i < ln; i++) {
-                        v = Row.GetByIndex(DataColumnList[i].DataIndex);
-                        Text = DataColumnList[i].Format(v);
-                        A[i] = Math.max(A[i], tp.TextSizeInfo.WidthOf(Text, el));
-                    }
-                }
-
-                el.parentNode.removeChild(el);
-
-                // apply
-                for (i = 0, ln = DataColumnList.length; i < ln; i++) {
-                    DataColumnList[i].SetWidth(Math.ceil(A[i]) + Plus);
-                }
-
-                //this.UpdateRowWidth();
-                this.BuildGroups();
-            }
-
-
+        if (!Header && !Cell) {
+            return;
         }
 
-
-
+        const HeaderRuler = tp.TextSizeInfo.CreateRulerElement(Header || Cell);
+        const CellRuler = Header && Cell ? tp.TextSizeInfo.CreateRulerElement(Cell) : HeaderRuler;
+        const Rows = this.DataSource?.Rows ?? [];
+        try {
+            for (const Item of Columns) {
+                let Width = tp.TextSizeInfo.WidthOf(Item.Text, HeaderRuler);
+                const DataIndex = Item.DataIndex;
+                if (DataIndex !== -1) {
+                    for (const Row of Rows) {
+                        const Text = Item.Format(Row.GetByIndex(DataIndex));
+                        Width = Math.max(Width, tp.TextSizeInfo.WidthOf(Text, CellRuler));
+                    }
+                }
+                Item.SetWidth(Math.ceil(Width) + 12);
+            }
+        } finally {
+            if (CellRuler !== HeaderRuler) {
+                CellRuler.remove();
+            }
+            HeaderRuler.remove();
+        }
+        this.BuildGroups();
     }
 
     /* rows */

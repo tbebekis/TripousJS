@@ -225,6 +225,7 @@ tp.LocatorBox = class extends tp.Control {
      */
     CreateInput(FieldName, Index, Count) {
         var Result = this.Document.createElement("input");
+        Result.id = tp.SafeId("LocatorBoxInput");
         Result.type = "text";
         Result.spellcheck = false;
         Result.autocomplete = "off";

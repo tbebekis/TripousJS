@@ -118,6 +118,7 @@ tp.ComboBox = class extends tp.ListControl {
         this.fControlContainer = ControlContainer;
         this.fTextBox = this.Document.createElement("input");
         this.fTextBox.type = "text";
+        this.fTextBox.id = tp.SafeId("ComboBoxInput");
         this.fTextBox.spellcheck = false;
         this.fTextBox.className = tp.Classes.Text;
         this.fTextBox.readOnly = this.ListOnly;

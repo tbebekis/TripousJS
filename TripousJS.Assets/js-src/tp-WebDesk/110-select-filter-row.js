@@ -214,7 +214,7 @@ tp.SelectFilterRow = class extends tp.Component {
      * @returns {tp.Component} Returns the created control.
      */
     CreateValueControl(IsSecond, FilterDataType, Parent) {
-        var Params = { Parent: Parent };
+        var Params = { Parent: Parent, Id: tp.SafeId("SelectFilterInput") };
         if (!IsSecond && this.IsBooleanType(FilterDataType))
             return this.SetupValueControl(new tp.ComboBox({
                 Parent: Parent,

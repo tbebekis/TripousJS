@@ -208,9 +208,10 @@ tp.FormatNumber2 = function (Value, Decimals, DecimalSep, ThousandSep) {
  * Formats a Date value based on a format string pattern.
  * @param {Date} Value The Date value to format.
  * @param {string|null|undefined} Format The format string. Defaults to the current culture date format.
+ * @param {number} [OffsetMinutes] Optional fixed offset east of UTC. Defaults to browser local time.
  * @returns {string} Returns the formatted date.
  */
-tp.FormatDateTime = function (Value, Format) {
+tp.FormatDateTime = function (Value, Format, OffsetMinutes) {
     var Pad;
     var Parts;
     var Result = [];
@@ -228,17 +229,26 @@ tp.FormatDateTime = function (Value, Format) {
             Zeros += "0";
         return Negative + (Zeros + Math.abs(NumberValue).toString()).slice(-Length);
     };
+    const HasOffset = Number.isFinite(OffsetMinutes);
+    const DateValue = HasOffset ? new Date(Value.getTime() + OffsetMinutes * 60_000) : Value;
+    const Read = Part => DateValue[(HasOffset ? "getUTC" : "get") + Part]();
+    const OffsetSign = OffsetMinutes < 0 ? "-" : "+";
+    const OffsetHours = Math.floor(Math.abs(OffsetMinutes) / 60);
+    const OffsetMinutePart = Math.abs(OffsetMinutes) % 60;
+    const FormatOffset = (Hours, IncludeMinutes) => OffsetSign + Hours
+        + (IncludeMinutes ? ":" + Pad(OffsetMinutePart, 2) : "");
+
     Parts = {
-        yyyy: function () { return Value.getFullYear(); },
-        yy: function () { return Value.getFullYear() % 100; },
-        MM: function () { return Pad(Value.getMonth() + 1, 2); },
-        M: function () { return Value.getMonth() + 1; },
-        dd: function () { return Pad(Value.getDate(), 2); },
-        d: function () { return Value.getDate(); },
-        HH: function () { return Pad(Value.getHours(), 2); },
-        H: function () { return Value.getHours(); },
+        yyyy: function () { return HasOffset ? Pad(Read("FullYear"), 4) : Read("FullYear"); },
+        yy: function () { return Read("FullYear") % 100; },
+        MM: function () { return Pad(Read("Month") + 1, 2); },
+        M: function () { return Read("Month") + 1; },
+        dd: function () { return Pad(Read("Date"), 2); },
+        d: function () { return Read("Date"); },
+        HH: function () { return Pad(Read("Hours"), 2); },
+        H: function () { return Read("Hours"); },
         hh: function () {
-            var Hour = Value.getHours();
+            var Hour = Read("Hours");
             if (Hour > 12)
                 Hour -= 12;
             else if (Hour < 1)
@@ -246,24 +256,24 @@ tp.FormatDateTime = function (Value, Format) {
             return Pad(Hour, 2);
         },
         h: function () {
-            var Hour = Value.getHours();
+            var Hour = Read("Hours");
             if (Hour > 12)
                 Hour -= 12;
             else if (Hour < 1)
                 Hour = 12;
             return Hour;
         },
-        mm: function () { return Pad(Value.getMinutes(), 2); },
-        m: function () { return Value.getMinutes(); },
-        ss: function () { return Pad(Value.getSeconds(), 2); },
-        s: function () { return Value.getSeconds(); },
-        fff: function () { return Pad(Value.getMilliseconds(), 3); },
-        ff: function () { return Pad(Math.floor(Value.getMilliseconds() / 10), 2); },
-        f: function () { return Math.floor(Value.getMilliseconds() / 100); },
-        zzzz: function () { return Pad(Math.floor(-Value.getTimezoneOffset() / 60), 2) + ":" + Pad(-Value.getTimezoneOffset() % 60, 2); },
-        zzz: function () { return Math.floor(-Value.getTimezoneOffset() / 60) + ":" + Pad(-Value.getTimezoneOffset() % 60, 2); },
-        zz: function () { return Pad(Math.floor(-Value.getTimezoneOffset() / 60), 2); },
-        z: function () { return Math.floor(-Value.getTimezoneOffset() / 60); }
+        mm: function () { return Pad(Read("Minutes"), 2); },
+        m: function () { return Read("Minutes"); },
+        ss: function () { return Pad(Read("Seconds"), 2); },
+        s: function () { return Read("Seconds"); },
+        fff: function () { return Pad(Read("Milliseconds"), 3); },
+        ff: function () { return Pad(Math.floor(Read("Milliseconds") / 10), 2); },
+        f: function () { return Math.floor(Read("Milliseconds") / 100); },
+        zzzz: function () { return HasOffset ? FormatOffset(Pad(OffsetHours, 2), true) : Pad(Math.floor(-Value.getTimezoneOffset() / 60), 2) + ":" + Pad(-Value.getTimezoneOffset() % 60, 2); },
+        zzz: function () { return HasOffset ? FormatOffset(Pad(OffsetHours, 2), true) : Math.floor(-Value.getTimezoneOffset() / 60) + ":" + Pad(-Value.getTimezoneOffset() % 60, 2); },
+        zz: function () { return HasOffset ? FormatOffset(Pad(OffsetHours, 2), false) : Pad(Math.floor(-Value.getTimezoneOffset() / 60), 2); },
+        z: function () { return HasOffset ? FormatOffset(OffsetHours, false) : Math.floor(-Value.getTimezoneOffset() / 60); }
     };
     while (Format.length > 0) {
         IsMatch = false;

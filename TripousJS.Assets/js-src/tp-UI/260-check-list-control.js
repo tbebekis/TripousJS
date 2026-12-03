@@ -136,6 +136,7 @@ tp.CheckListControl = class extends tp.ListControl {
     ItemRenderFunc(Row, RowIndex) {
         var Result = this.Document.createElement("label");
         var CheckBox = this.Document.createElement("input");
+        CheckBox.id = tp.SafeId("CheckListInput");
         var Text = this.Document.createTextNode(this.GetItemText(Row));
         var Index = this.Items.indexOf(Row);
         Index = Index === -1 ? RowIndex : Index;
@@ -592,6 +593,7 @@ tp.CheckComboBox = class extends tp.CheckListControl {
         this.Handle.appendChild(this.fControlContainer);
         this.fControlContainer.className = tp.Classes.Strip;
         this.fTextBox = this.Document.createElement("input");
+        this.fTextBox.id = tp.SafeId("CheckListComboBoxInput");
         this.fTextBox.type = "text";
         this.fTextBox.spellcheck = false;
         this.fTextBox.className = tp.Classes.Text;

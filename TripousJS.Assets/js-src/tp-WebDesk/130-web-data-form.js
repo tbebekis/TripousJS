@@ -210,6 +210,12 @@ tp.WebDataForm = class extends tp.WebForm {
          * @type {boolean}
          */
         this.FactBoxPaneVisible = false;
+        /** @type {HTMLElement|null} The Home menu popover. */
+        this.HomeMenu = null;
+        /** @type {HTMLButtonElement|null} The Show FactBox command. */
+        this.mnuShowFactBox = null;
+        /** @type {HTMLButtonElement|null} The Copy FactBox command. */
+        this.mnuCopyFactBox = null;
         /**
          * The current FactBox pane width.
          * @type {number}
@@ -349,6 +355,7 @@ tp.WebDataForm = class extends tp.WebForm {
      * @returns {void}
      */
     DoDispose() {
+        this.DisposeFactBoxTabs();
         this.DisposeFactBoxSplitterResize();
         this.DisposeListGridDoubleClick();
         this.DisposeListGridKeyDown();
@@ -367,7 +374,6 @@ tp.WebDataForm = class extends tp.WebForm {
         this.FactBoxPane = null;
         this.FactBoxSplitter = null;
         this.FactBoxTabsHost = null;
-        this.FactBoxTabControl = null;
         this.ListGridDoubleClickHandler = null;
         this.ListGridKeyDownHandler = null;
         if (this.WindowKeyDownHandler) {
@@ -375,9 +381,6 @@ tp.WebDataForm = class extends tp.WebForm {
             this.WindowKeyDownHandler = null;
         }
         this.FactBoxes = [];
-        this.DataFactBoxTableList = null;
-        this.DataFactBoxGrid = null;
-        this.DataFactBoxSources = {};
         this.ItemPageBuilder = null;
         this.Module = null;
         super.DoDispose();
@@ -424,7 +427,7 @@ tp.WebDataForm = class extends tp.WebForm {
         this.ToolBar = new tp.ControlBar(Element);
         tp.AddClass(this.ToolBar.Handle, tp.Classes.WebDataFormToolBar);
         this.AddToolBarButton("Home", "Home", "application_home.png");
-        this.AddToolBarButton("FactBox", "Show FactBox", "information.png");
+        this.CreateHomeMenu(Element);
         this.ToolBar.AddSeparator("HomeSeparator");
         this.AddToolBarButton("List", "List (F5)", "table.png");
         this.AddToolBarButton("RefreshList", "Refresh List (Ctrl+F5)", "table_refresh.png");
@@ -444,6 +447,66 @@ tp.WebDataForm = class extends tp.WebForm {
         this.AddToolBarButton("Close", "Close", "door_out.png");
         this.ToolBar.On("ButtonClick", this.HandleToolBarButtonClick, this);
         this.UpdateToolBar();
+    }
+    /**
+     * Creates the Home menu and its FactBox commands.
+     * @param {HTMLElement} Element The toolbar host.
+     * @returns {void}
+     */
+    CreateHomeMenu(Element) {
+        const Home = this.Buttons.Home?.Handle;
+        if (!Home) {
+            return;
+        }
+
+        const Menu = this.CreateElement("div", tp.Classes.WebDataFormHomeMenu);
+        Menu.popover = "auto";
+        Menu.setAttribute("role", "menu");
+        Menu.setAttribute("aria-label", "Home");
+
+        const Show = this.CreateElement("button", "", "Show FactBox");
+        Show.type = "button";
+        Show.setAttribute("role", "menuitemcheckbox");
+        Show.addEventListener("click", () => {
+            this.ToggleFactBoxPane();
+            Menu.hidePopover();
+            Home.focus();
+        });
+
+        const Copy = this.CreateElement("button", "", "Copy FactBox");
+        Copy.type = "button";
+        Copy.setAttribute("role", "menuitem");
+        Copy.addEventListener("click", () => {
+            Menu.hidePopover();
+            Home.focus();
+            this.CopyFactBoxAsync();
+        });
+
+        Menu.append(Show, Copy);
+        Element.appendChild(Menu);
+        this.HomeMenu = Menu;
+        this.mnuShowFactBox = Show;
+        this.mnuCopyFactBox = Copy;
+        Home.setAttribute("aria-haspopup", "menu");
+        Home.setAttribute("aria-expanded", "false");
+
+        // Native light dismissal can close the popover before Home receives its click.
+        let WasOpenOnPointerDown = false;
+        Home.addEventListener("pointerdown", () => {
+            WasOpenOnPointerDown = Menu.matches(":popover-open");
+        });
+        Home.addEventListener("click", Event => {
+            if (Event.detail > 0 && WasOpenOnPointerDown) {
+                Menu.hidePopover();
+                Event.preventDefault();
+                Event.stopImmediatePropagation();
+            }
+            WasOpenOnPointerDown = false;
+        }, true);
+
+        Menu.addEventListener("toggle", () => {
+            Home.setAttribute("aria-expanded", String(Menu.matches(":popover-open")));
+        });
     }
     /**
      * Adds a toolbar button.
@@ -1199,7 +1262,8 @@ tp.WebDataForm = class extends tp.WebForm {
         Packet = await tp.AjaxRequest.Execute("DataModule.GetFactBoxes", {
             ModuleName: this.ModuleName,
             WebFormName: this.GetWebFormName(),
-            KeyValue: this.Module.Id,
+            // A new item has an ID before it can be loaded from the database.
+            KeyValue: this.FormState === tp.WebDataFormState.Insert ? null : this.Module.Id,
             RowState: this.GetCurrentRowStateText()
         });
         this.FactBoxes = Packet && tp.IsArray(Packet.FactBoxes) ? Packet.FactBoxes : [];
@@ -1212,25 +1276,93 @@ tp.WebDataForm = class extends tp.WebForm {
      * @returns {void}
      */
     RenderFactBoxes(Html) {
-        var List;
-        var Index;
-        if (!(this.FactBoxTabsHost instanceof HTMLElement))
+        this.DisposeFactBoxTabs();
+        if (!(this.FactBoxTabsHost instanceof HTMLElement)) {
             return;
+        }
+
+        const Host = this.CreateElement("div", tp.Classes.WebDataFormFactBoxTabs);
+        this.FactBoxTabsHost.replaceChildren(Host);
+        if (!tp.IsBlankString(Html)) {
+            Host.innerHTML = Html;
+            this.AppendDataFactBoxPage(Host);
+            this.FactBoxTabControl = new tp.TabControl(Host);
+            for (const Element of Host.querySelectorAll(".tp-WebDataForm-FactBoxAccordion")) {
+                const Accordion = new tp.Accordion({ ElementOrSelector: Element });
+                Accordion.AllowMultiExpand = true;
+            }
+        } else {
+            const Tabs = new tp.TabControl(Host);
+            this.FactBoxTabControl = Tabs;
+            Tabs.AddPage("Info").Handle.appendChild(this.CreateInfoFactBoxPage());
+            if (this.CanShowDataFactBox()) {
+                Tabs.AddPage("Data").Handle.appendChild(this.CreateDataFactBoxPage());
+            }
+            for (const FactBox of this.FactBoxes) {
+                if (FactBox === this.GetStructureFactBox()) {
+                    continue;
+                }
+                Tabs.AddPage(FactBox.Title || FactBox.Name).Handle.appendChild(this.RenderFactBoxPage(FactBox));
+            }
+            Tabs.SelectedIndex = 0;
+        }
+        this.InitializeDataFactBox();
+        this.FactBoxTabControl.On("SelectedIndexChanged", this.RefreshDataFactBoxLayout, this);
+    }
+    /**
+     * Releases the current FactBox tabs and diagnostic grid.
+     * @returns {void}
+     */
+    DisposeFactBoxTabs() {
+        this.DataFactBoxGrid?.Dispose();
+        this.FactBoxTabControl?.Dispose();
         this.FactBoxTabControl = null;
         this.DataFactBoxTableList = null;
         this.DataFactBoxGrid = null;
         this.DataFactBoxSources = {};
-        this.FactBoxTabsHost.innerHTML = Html || "";
-        if (tp.IsBlankString(Html))
-            return;
-        this.AppendDataFactBoxPage();
-        this.FactBoxTabControl = new tp.TabControl(this.FactBoxTabsHost);
-        List = this.FactBoxTabsHost.querySelectorAll(".tp-WebDataForm-FactBoxAccordion");
-        for (Index = 0; Index < List.length; Index++) {
-            List[Index].tpObject = new tp.Accordion({ ElementOrSelector: List[Index] });
-            List[Index].tpObject.AllowMultiExpand = true;
+    }
+    /**
+     * Finds the Structure packet displayed inside the standard Info tab.
+     * @returns {object|undefined} The built-in Structure FactBox packet.
+     */
+    GetStructureFactBox() {
+        return this.FactBoxes.find(FactBox => tp.IsSameText(FactBox.Name, "Structure") && tp.IsObject(FactBox.Data));
+    }
+    /**
+     * Creates the standard item information page from the current row and structure packet.
+     * @returns {HTMLElement}
+     */
+    CreateInfoFactBoxPage() {
+        const Page = this.CreateElement("div", "tp-WebDataForm-FactBoxPage");
+        const Data = this.GetStructureFactBox()?.Data;
+        Page.append(
+            this.CreateKeyValueRow("Module", this.ModuleName),
+            this.CreateKeyValueRow("Table", this.Module?.Row?.Table?.Name || Data?.Table?.Name || ""),
+            this.CreateKeyValueRow("Key", this.Module?.Id),
+            this.CreateKeyValueRow("RowState", this.GetCurrentRowStateText())
+        );
+        if (Data) {
+            Page.appendChild(this.CreateElement("h3", "tp-WebDataForm-FactBoxHeading", "Structure"));
+            this.RenderModuleStructure(Page, Data);
         }
-        this.InitializeDataFactBox();
+        return Page;
+    }
+    /**
+     * Renders the desktop-style summary and table structure.
+     * @param {HTMLElement} Parent The page to populate.
+     * @param {object} Data The structure packet.
+     * @returns {void}
+     */
+    RenderModuleStructure(Parent, Data) {
+        Parent.append(
+            this.CreateKeyValueRow("Group", Data.ModuleGroup || ""),
+            this.CreateKeyValueRow("Module Class", this.FormatClassInfo(Data.ModuleJsClassName, Data.ModuleClassName)),
+            this.CreateKeyValueRow("Tables", String(Data.VisibleTableCount || 0) + "/" + String(Data.TableCount || 0) + " visible"),
+            this.CreateKeyValueRow("Stocks", Data.StockCount || 0)
+        );
+        if (Data.Table) {
+            this.RenderTableAccordion(Parent, Data.Table);
+        }
     }
     /**
      * Returns true when the Data FactBox may be shown.
@@ -1240,35 +1372,34 @@ tp.WebDataForm = class extends tp.WebForm {
         return tp.CurrentUserIsAdmin === true;
     }
     /**
-     * Appends the admin-only Data FactBox page to the current FactBox markup.
+     * Appends the diagnostic Data tab to server-rendered FactBox markup.
+     * @param {HTMLElement} Host The tab control host.
      * @returns {void}
      */
-    AppendDataFactBoxPage() {
-        var List;
-        var TabHost;
-        var PageHost;
-        var Tab;
-        var Page;
-        var TableList;
-        var GridHost;
-        if (this.CanShowDataFactBox() !== true || !(this.FactBoxTabsHost instanceof HTMLElement))
+    AppendDataFactBoxPage(Host = this.FactBoxTabsHost) {
+        if (!this.CanShowDataFactBox() || !(Host instanceof HTMLElement)) {
             return;
-        List = tp.ChildHTMLElements(this.FactBoxTabsHost);
-        if (List.length !== 2)
-            return;
-        TabHost = List[0];
-        PageHost = List[1];
-        Tab = this.CreateElement("div", "", "Data");
-        Page = this.CreateElement("div", "tp-WebDataForm-DataFactBoxPage");
-        TableList = Page.ownerDocument.createElement("select");
+        }
+        const List = tp.ChildHTMLElements(Host);
+        if (List.length === 2) {
+            List[0].appendChild(this.CreateElement("div", "", "Data"));
+            List[1].appendChild(this.CreateDataFactBoxPage());
+        }
+    }
+    /**
+     * Creates the page containing the diagnostic table selector and grid host.
+     * @returns {HTMLElement} The Data FactBox page.
+     */
+    CreateDataFactBoxPage() {
+        const Page = this.CreateElement("div", "tp-WebDataForm-DataFactBoxPage");
+        const TableList = Page.ownerDocument.createElement("select");
+        TableList.id = tp.SafeId("FactBoxTableList");
         TableList.className = "tp-WebDataForm-DataFactBoxTableList";
         TableList.size = 6;
-        GridHost = this.CreateElement("div", "tp-WebDataForm-DataFactBoxGridHost");
-        Page.appendChild(TableList);
-        Page.appendChild(GridHost);
-        TabHost.appendChild(Tab);
-        PageHost.appendChild(Page);
+        TableList.setAttribute("aria-label", "Item tables");
+        Page.append(TableList, this.CreateElement("div", "tp-WebDataForm-DataFactBoxGridHost"));
         this.DataFactBoxTableList = TableList;
+        return Page;
     }
     /**
      * Returns the item data tables in tree order.
@@ -1298,21 +1429,12 @@ tp.WebDataForm = class extends tp.WebForm {
      * @returns {tp.DataSource|null} Returns the data source or null.
      */
     GetDataFactBoxSource(Table) {
-        var Source;
-        var MasterSource;
         if (!(Table instanceof tp.DataTable))
             return null;
         if (this.DataFactBoxSources[Table.Name] instanceof tp.DataSource)
             return this.DataFactBoxSources[Table.Name];
-        Source = new tp.DataSource(Table);
-        if (!tp.IsBlankString(Table.MasterTableName)) {
-            MasterSource = this.GetDataFactBoxSource(this.Module.FindTable(Table.MasterTableName));
-            if (MasterSource instanceof tp.DataSource) {
-                Source.MasterKeyField = Table.MasterField;
-                Source.DetailKeyField = Table.DetailField;
-                Source.MasterSource = MasterSource;
-            }
-        }
+        // A diagnostic table shows all its item rows, as in the desktop Data tab.
+        const Source = new tp.DataSource(Table);
         this.DataFactBoxSources[Table.Name] = Source;
         return Source;
     }
@@ -1348,7 +1470,23 @@ tp.WebDataForm = class extends tp.WebForm {
         Source = this.GetDataFactBoxSource(Table);
         this.CreateDataFactBoxGridColumns(this.DataFactBoxGrid, Table);
         this.DataFactBoxGrid.DataSource = Source;
-        this.DataFactBoxGrid.BestFitColumns();
+        this.RefreshDataFactBoxLayout();
+    }
+    /**
+     * Lays out the diagnostic grid after it becomes visible.
+     * @returns {void}
+     */
+    RefreshDataFactBoxLayout() {
+        const Grid = this.DataFactBoxGrid;
+        if (!(Grid instanceof tp.Grid)) {
+            return;
+        }
+        requestAnimationFrame(() => {
+            if (Grid === this.DataFactBoxGrid && !Grid.IsDisposed && Grid.Handle?.getClientRects().length) {
+                Grid.RefreshLayout();
+                Grid.BestFitColumns();
+            }
+        });
     }
     /**
      * Initializes the admin-only Data FactBox page.
@@ -1464,8 +1602,12 @@ tp.WebDataForm = class extends tp.WebForm {
         var Item = Accordion.AddItem(Title);
         var TitleElement = Accordion.TitleElementOf(Item);
         var Body = Accordion.ContentElementOf(Item);
-        if (TitleElement instanceof HTMLElement)
-            TitleElement.style.paddingLeft = String(14 + (Level * 12)) + "px";
+        if (Item instanceof HTMLElement && Level > 0) {
+            Item.style.marginInlineStart = (Level * 16) + "px";
+        }
+        if (TitleElement instanceof HTMLElement) {
+            TitleElement.style.paddingInlineStart = "14px";
+        }
         if (!(Body instanceof HTMLElement))
             return;
         tp.AddClass(Body, "tp-WebDataForm-FactBoxTableBody");
@@ -1733,12 +1875,12 @@ tp.WebDataForm = class extends tp.WebForm {
      * @returns {void}
      */
     ClearItemPage() {
+        this.DisposeFactBoxTabs();
         if (this.ItemPageBuilder instanceof tp.WebItemPageBuilder)
             this.ItemPageBuilder.Clear();
         if (this.FactBoxTabsHost instanceof HTMLElement)
             this.FactBoxTabsHost.innerHTML = "";
         this.FactBoxes = [];
-        this.FactBoxTabControl = null;
         this.SetFactBoxPaneVisible(false);
     }
     /**
@@ -1808,6 +1950,134 @@ tp.WebDataForm = class extends tp.WebForm {
             this.ItemPageShell.hidden = false;
             this.ItemPageShell.style.display = "";
         }
+        this.ItemPageBuilder?.RefreshDetailGridLayout();
+    }
+    /**
+     * Opens or closes the menu anchored to the Home button.
+     * @returns {void}
+     */
+    ToggleHomeMenu() {
+        const Menu = this.HomeMenu;
+        const Home = this.Buttons.Home?.Handle;
+        if (!Menu || !Home) {
+            return;
+        }
+        if (Menu.matches(":popover-open")) {
+            Menu.hidePopover();
+            return;
+        }
+
+        const Bounds = Home.getBoundingClientRect();
+        Menu.style.top = Bounds.bottom + "px";
+        Menu.style.left = Bounds.left + "px";
+        Menu.showPopover({ source: Home });
+        Menu.querySelector("button:not(:disabled)")?.focus();
+    }
+    /**
+     * Returns whether the current item has FactBox content available.
+     * @returns {boolean} True when the FactBox commands are available.
+     */
+    CanUseFactBoxCommands() {
+        return tp.ShowDataFormFactBoxPane !== false
+            && this.IsItemState()
+            && Boolean(this.FactBoxTabsHost?.hasChildNodes());
+    }
+    /**
+     * Copies the current item's FactBoxes to the clipboard.
+     * @returns {Promise<void>}
+     */
+    async CopyFactBoxAsync() {
+        if (!this.CanUseFactBoxCommands()) {
+            return;
+        }
+        try {
+            const Text = this.GetFactBoxText();
+            if (!tp.IsBlank(Text)) {
+                await this.Handle.ownerDocument.defaultView.navigator.clipboard.writeText(Text);
+            }
+        } catch (Error) {
+            this.ReportError("Could not copy the FactBox: " + tp.ExceptionText(Error));
+        }
+    }
+    /**
+     * Returns the contents of all FactBox tabs, including authorized diagnostic tables.
+     * @returns {string} The clipboard text.
+     */
+    GetFactBoxText() {
+        if (!(this.FactBoxTabControl instanceof tp.TabControl)) {
+            return this.FactBoxTabsHost ? this.GetFactBoxPageText(this.FactBoxTabsHost) : "";
+        }
+
+        const Sections = [];
+        for (const Page of this.FactBoxTabControl.GetPageList()) {
+            const Title = Page.Tab?.textContent.trim() || "";
+            const IsDataPage = this.DataFactBoxTableList && Page.Handle.contains(this.DataFactBoxTableList);
+            const Text = IsDataPage ? this.GetDataFactBoxText() : this.GetFactBoxPageText(Page.Handle);
+            if (!tp.IsBlank(Text)) {
+                Sections.push(Title ? Title + "\n" + Text : Text);
+            }
+        }
+        return Sections.join("\n\n");
+    }
+    /**
+     * Reads the rendered information, including content in inactive tabs and collapsed accordions.
+     * @param {HTMLElement} Page The FactBox page to copy.
+     * @returns {string} The clipboard text.
+     */
+    GetFactBoxPageText(Page) {
+        const Lines = [];
+        const Append = Item => {
+            if (Item.nodeType === Node.TEXT_NODE) {
+                const Text = Item.textContent.trim();
+                if (Text) {
+                    Lines.push(Text);
+                }
+                return;
+            }
+            if (!(Item instanceof HTMLElement) || Item.hidden || Item.matches("script, style, button, select, input[type=password], input[type=hidden]")) {
+                return;
+            }
+            if (Item.matches(".tp-WebDataForm-FactBoxKeyValue")) {
+                Lines.push(Array.from(Item.children, Item => Item.textContent.trim()).join(": "));
+            } else if (Item instanceof HTMLTableElement) {
+                for (const Row of Item.rows) {
+                    if (!Row.hidden) {
+                        Lines.push(Array.from(Row.cells).filter(Cell => !Cell.hidden)
+                            .map(Cell => Cell.textContent.trim().replace(/\s+/g, " ")).join("\t"));
+                    }
+                }
+            } else if (Item instanceof HTMLInputElement || Item instanceof HTMLTextAreaElement) {
+                Lines.push(Item.value);
+            } else {
+                Item.childNodes.forEach(Append);
+            }
+        };
+        Page.childNodes.forEach(Append);
+        return Lines.join("\n").trim();
+    }
+    /**
+     * Returns every table offered by the Data FactBox, using its current item rows.
+     * @returns {string} The clipboard text.
+     */
+    GetDataFactBoxText() {
+        if (!this.CanShowDataFactBox()) {
+            return "";
+        }
+
+        const FormatValue = Value => String(Value ?? "").replace(/[\t\r\n]+/g, " ");
+        const Sections = [];
+        for (const Table of this.GetDataFactBoxTables()) {
+            const Source = this.GetDataFactBoxSource(Table);
+            const Lines = [Table.Name, Table.Columns.map(Column => FormatValue(Column.DisplayTitle)).join("\t")];
+            for (const Row of Source.Rows) {
+                Lines.push(Table.Columns.map((Column, Index) => {
+                    const Value = Row.GetByIndex(Index);
+                    return FormatValue(Column.DataType === tp.DataType.TextBlob ? Value : Column.Format(Value, true));
+                }).join("\t"));
+            }
+            Sections.push(Lines.join("\n"));
+        }
+        return Sections.join("\n\n");
     }
     /**
      * Toggles the FactBox pane.
@@ -1827,8 +2097,10 @@ tp.WebDataForm = class extends tp.WebForm {
         if (this.FactBoxPane instanceof HTMLElement) {
             this.FactBoxPane.hidden = !IsVisible;
             this.FactBoxPane.style.display = IsVisible ? "" : "none";
-            if (IsVisible)
+            if (IsVisible) {
                 this.SetFactBoxPaneWidth(this.FactBoxPaneWidth);
+                this.RefreshDataFactBoxLayout();
+            }
         }
         if (this.FactBoxSplitter instanceof HTMLElement) {
             this.FactBoxSplitter.hidden = !IsVisible;
@@ -1884,9 +2156,7 @@ tp.WebDataForm = class extends tp.WebForm {
         var Command = Args ? Args.Command : "";
         try {
             if (Command === "Home")
-                await this.ListAsync();
-            else if (Command === "FactBox")
-                this.ToggleFactBoxPane();
+                this.ToggleHomeMenu();
             else if (Command === "List")
                 await this.ListAsync();
             else if (Command === "RefreshList")
@@ -1944,6 +2214,14 @@ tp.WebDataForm = class extends tp.WebForm {
         IsCancelKey = HasModifier !== true && (tp.IsSameText(e.key, "Escape") || e.code === "Escape");
         if (IsSaveKey !== true && IsRefreshListKey !== true && IsListKey !== true && IsFindKey !== true && IsInsertKey !== true && IsEditKey !== true && IsDeleteKey !== true && IsCancelKey !== true)
             return;
+        // A locator or its menu handles Escape before the form cancels editing.
+        if (IsCancelKey && this.HomeMenu?.matches(":popover-open")) {
+            return;
+        }
+        if (IsCancelKey && e.target instanceof HTMLElement
+            && e.target.closest("." + tp.Classes.ContextMenu + ", ." + tp.Classes.LocatorBox + ", ." + tp.Classes.LocatorBoxDropDown)) {
+            return;
+        }
         if (this.ShouldIgnoreWindowShortcut())
             return;
         Parent = this.ParentControl;
@@ -2011,14 +2289,17 @@ tp.WebDataForm = class extends tp.WebForm {
         var IsListState = this.FormState === tp.WebDataFormState.List;
         var HasModule = this.Module instanceof tp.DataModule;
         var HasSelectedListRow = IsListState === true && !tp.IsEmpty(this.GetSelectedListId());
-        var HasFactBoxContent = this.FactBoxTabsHost instanceof HTMLElement && !tp.IsBlankString(this.FactBoxTabsHost.innerHTML);
+        const FactBoxCommandsEnabled = this.CanUseFactBoxCommands();
         this.SetButtonEnabled("List", HasModule === true);
         this.SetButtonEnabled("RefreshList", HasModule === true);
         this.SetButtonEnabled("Find", HasModule && this.Module.UseFilters === true && IsListState === true);
-        this.SetButtonVisible("FactBox", tp.ShowDataFormFactBoxPane !== false);
-        this.SetButtonEnabled("FactBox", HasFactBoxContent === true && this.FormState !== tp.WebDataFormState.List);
+        if (this.mnuShowFactBox && this.mnuCopyFactBox) {
+            this.mnuShowFactBox.disabled = !FactBoxCommandsEnabled;
+            this.mnuShowFactBox.setAttribute("aria-checked", String(this.FactBoxPaneVisible));
+            this.mnuCopyFactBox.disabled = !FactBoxCommandsEnabled;
+        }
         this.SetButtonVisible("Ok", this.IsModal === true);
-        this.SetButtonEnabled("Home", false);
+        this.SetButtonEnabled("Home", tp.ShowDataFormFactBoxPane !== false);
         this.SetButtonEnabled("ToggleIds", HasModule === true);
         this.SetButtonEnabled("Insert", HasModule && this.IsReadOnly !== true && (IsListState === true || this.FormState === tp.WebDataFormState.Edit));
         this.SetButtonEnabled("Edit", HasModule && HasSelectedListRow === true);

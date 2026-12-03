@@ -1,3 +1,16 @@
+// ● command placement
+/**
+ * Available command surfaces. Values match Tripous.CommandPlace.
+ * @enum {number}
+ */
+tp.CommandPlace = {
+    None: 0,
+    Menu: 1,
+    ToolBar: 2,
+    TreeView: 4
+};
+Object.freeze(tp.CommandPlace);
+
 // ● web form display mode
 /**
  * Indicates how a WebDesk form is displayed.
@@ -218,18 +231,12 @@ tp.WebForm = class extends tp.Component {
         }
         await tp.StaticFiles.LoadCssFiles(CssFiles);
         await tp.StaticFiles.LoadJavascriptFiles(JavaScriptFiles);
-        try {
-            Type = tp.WebForm.ResolveFormType(Params, Context);
-            if (!tp.IsFunction(Type))
-                throw new Error("Cannot create web form. No JavaScript class type is specified.");
-            Result = new Type(Params);
-            if (!(Result instanceof tp.WebForm))
-                throw new Error("Cannot create web form. The specified class does not extend tp.WebForm.");
-        } catch (e) {
-            tp.StaticFiles.UnLoadJavascriptFiles(JavaScriptFiles);
-            tp.StaticFiles.UnLoadCssFiles(CssFiles);
-            throw e;
-        }
+        Type = tp.WebForm.ResolveFormType(Params, Context);
+        if (!tp.IsFunction(Type))
+            throw new Error("Cannot create web form. No JavaScript class type is specified.");
+        Result = new Type(Params);
+        if (!(Result instanceof tp.WebForm))
+            throw new Error("Cannot create web form. The specified class does not extend tp.WebForm.");
         return Result;
     }
 
@@ -282,10 +289,6 @@ tp.WebForm = class extends tp.Component {
      */
     DoDispose() {
         this.UnregisterBroadcaster();
-        if (this.Context instanceof tp.WebFormContext) {
-            tp.StaticFiles.UnLoadJavascriptFiles(this.Context.JavaScriptFiles || []);
-            tp.StaticFiles.UnLoadCssFiles(this.Context.CssFiles || []);
-        }
         super.DoDispose();
     }
 

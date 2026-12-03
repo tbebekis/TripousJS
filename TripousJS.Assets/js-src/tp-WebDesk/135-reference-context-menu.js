@@ -286,8 +286,76 @@ tp.ReferenceContextMenu = class extends tp.Object {
  * @type {string}
  */
 tp.ReferenceContextMenu.prototype.tpClass = "tp.ReferenceContextMenu";
+// ● modal web forms
 /**
- * Optional callback that opens a data form modal dialog.
+ * Opens a registered WebDesk form in a modal window.
+ * @param {string} Name The registered web form name.
+ * @param {object} [Options] Options passed to the form context.
+ * @param {string} [HostClass] Optional styling for the form container.
+ * @returns {Promise<object>} The dialog result and the selected or saved record key when available.
+ */
+tp.ShowWebFormModalAsync = async function (Name, Options, HostClass = "") {
+    const Packet = await tp.AjaxRequest.Execute("App.GetWebForm", { WebFormName: Name });
+    const Form = Packet.Form;
+    const Host = document.createElement("div");
+    Host.className = HostClass;
+    Host.innerHTML = Form.Html;
+    let Component;
+    let Context;
+    let Resolve;
+    const Closed = new Promise(Result => { Resolve = Result; });
+    const Dialog = new tp.ContentWindow({
+        Text: Form.Title,
+        Width: Math.min(1100, document.documentElement.clientWidth - 24),
+        Height: Math.min(700, document.documentElement.clientHeight - 24),
+        Content: Host,
+        ShowFooter: false,
+        CloseFunc: function () {
+            Resolve({
+                DialogResult: Component?.ModalResult || tp.DialogResult.Cancel,
+                ResultData: Context?.ResultData,
+            });
+            Component?.Dispose();
+            Host.remove();
+        },
+    });
+    try {
+        Context = new tp.WebFormContext({
+            FormId: Form.Name,
+            ClassName: Form.JsFormClassType,
+            DisplayMode: tp.WebFormDisplayMode.Dialog,
+            ParentControl: Dialog,
+            Title: Form.Title,
+            WebFormDef: Form,
+            Packet: Packet,
+            Options: Options,
+            JavaScriptFiles: Form.JavaScriptFiles || [],
+            CssFiles: Form.CssFiles || [],
+        });
+        Component = await Context.CreateForm(Host.firstElementChild);
+        Component.On("CloseRequested", () => Dialog.Close());
+        Dialog.ShowModal();
+        Component.LoadData();
+    } catch (Error) {
+        Dialog.Close();
+        throw Error;
+    }
+
+    return Closed;
+};
+
+/**
+ * Opens a locator target for Show List, Edit, or Add.
+ * @param {string} Name The registered locator target form.
+ * @param {object} Options The initial action and edit key, where applicable.
+ * @returns {Promise<object>} The modal result and selected key.
+ */
+tp.ShowLocatorFormModalAsync = function (Name, Options) {
+    return tp.ShowWebFormModalAsync(Name, Options, tp.Classes.WebDeskLocatorForm);
+};
+
+/**
+ * Opens the modal form requested by a locator menu command. Applications may replace this callback.
  * @type {Function|null}
  */
-tp.ReferenceContextMenu.ShowDataFormModalAsync = null;
+tp.ReferenceContextMenu.ShowDataFormModalAsync = tp.ShowLocatorFormModalAsync;
