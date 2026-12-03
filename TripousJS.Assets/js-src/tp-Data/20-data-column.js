@@ -26,6 +26,8 @@ tp.DataColumn = class extends tp.Object {
         this.Unique = false;
         this.Flags = tp.FieldFlags.None;
         this.ColumnType = tp.DataColumnType.None;
+        /** @type {tp.DateTimeDisplayMode} The date-time presentation declared by the field. */
+        this.DateTimeDisplayMode = tp.DateTimeDisplayMode.Default;
         this.DisplayFormat = "";
         this.EditFormat = "";
         this.DisplayWidth = 0;
@@ -355,6 +357,7 @@ tp.DataColumn = class extends tp.Object {
                 this.IsRequired = true;
         }
         this.ColumnType = tp.DataColumn.NormalizeInteger(Source.ColumnType, this.ColumnType);
+        this.DateTimeDisplayMode = tp.DataColumn.NormalizeInteger(Source.DateTimeDisplayMode, tp.DateTimeDisplayMode.Default);
         this.DisplayFormat = tp.DataColumn.NormalizeString(Source.DisplayFormat, this.DisplayFormat);
         this.EditFormat = tp.DataColumn.NormalizeString(Source.EditFormat, this.EditFormat);
         this.DisplayWidth = tp.DataColumn.NormalizeInteger(Source.DisplayWidth, this.DisplayWidth);
@@ -385,6 +388,7 @@ tp.DataColumn = class extends tp.Object {
             Unique: this.Unique,
             Flags: this.Flags,
             ColumnType: this.ColumnType,
+            DateTimeDisplayMode: this.DateTimeDisplayMode,
             DisplayFormat: this.DisplayFormat,
             EditFormat: this.EditFormat,
             DisplayWidth: this.DisplayWidth,

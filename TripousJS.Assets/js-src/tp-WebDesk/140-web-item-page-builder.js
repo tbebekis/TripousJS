@@ -1,3 +1,116 @@
+/** Edits one part of the Activity detail's shared timestamp. */
+tp.WebDetailDatePartColumn = class extends tp.GridColumn {
+    // ● constructor
+    /**
+     * Creates a Date or Time column backed by the same data column.
+     * @param {tp.Grid} Grid The owner grid.
+     * @param {tp.DataColumn} Column The source field.
+     * @param {boolean} IsTime Whether to show the time portion.
+     * @param {boolean} Split Whether both parts have their own columns.
+     */
+    constructor(Grid, Column, IsTime, Split) {
+        super(Grid, Column);
+        /** @type {string} The name of the underlying date-time field. */
+        this.SourceName = Column.Name;
+        /** @type {boolean} Whether this column displays the time portion. */
+        this.IsTime = IsTime;
+        /** @type {boolean} Whether this column shares its field with another column. */
+        this.Split = Split;
+        this.fName = IsTime && Split ? Column.Name + "_Time" : Column.Name;
+        if (Split) {
+            this.Text = IsTime ? "Time" : "Date";
+        }
+    }
+    // ● properties
+    /** @returns {string} Returns this display column's name. */
+    get Name() {
+        return this.fName;
+    }
+    // ● public
+    /**
+     * Binds the display column to the source date-time field.
+     * @returns {void}
+     */
+    Bind() {
+        this.fDataColumn = this.Grid.IsDataBound ? this.Grid.DataSource.Table.FindColumn(this.SourceName) : null;
+    }
+    /**
+     * Formats this column's part of the date-time.
+     * @param {*} Value The date-time value.
+     * @returns {string} The formatted part.
+     */
+    Format(Value) {
+        const Parts = tp.WebDetailDatePartColumn.MatchDateTime(Value);
+        return Parts?.[this.IsTime ? 2 : 1] ?? "";
+    }
+    /**
+     * Validates the edited date or time.
+     * @param {string} Text The editor text.
+     * @returns {string|null} The validated part.
+     */
+    Parse(Text) {
+        Text = Text.trim();
+        if (Text === "") {
+            return null;
+        }
+        if (this.IsTime) {
+            if (!/^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(Text)) {
+                throw new Error("Enter a time in HH:mm or HH:mm:ss format.");
+            }
+        } else {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(Text) || Text.startsWith("0000")) {
+                throw new Error("Enter a date in yyyy-MM-dd format.");
+            }
+            const DateValue = new Date(Text + "T00:00:00Z");
+            if (!Number.isFinite(DateValue.getTime()) || DateValue.toISOString().slice(0, 10) !== Text) {
+                throw new Error("Enter a valid calendar date.");
+            }
+        }
+        return Text;
+    }
+    /**
+     * Writes the edited part back to the row's single date-time value.
+     * @param {tp.DataRow} Row The row being edited.
+     * @param {string|null} Value The parsed date or time.
+     * @returns {void}
+     */
+    SetValue(Row, Value) {
+        let Timestamp = null;
+        if (Value !== null) {
+            const Parts = this.Split ? tp.WebDetailDatePartColumn.MatchDateTime(this.GetValue(Row)) : null;
+            const DateText = this.IsTime ? (Parts?.[1] ?? "2000-01-01") : Value;
+            const TimeText = this.IsTime
+                ? (Value.length === 5 ? Value + ":00" : Value)
+                : (Parts?.[2] ?? "00:00") + (Parts?.[3] ?? ":00");
+            Timestamp = DateText + "T" + TimeText + (Parts?.[4] ?? "");
+        }
+        super.SetValue(Row, Timestamp);
+
+        // The grid's data-change handler refreshes the Date column by source name.
+        // A Date edit can also clear or initialize the Time cell.
+        if (this.Split && !this.IsTime) {
+            const TimeColumn = this.Grid.ColumnByName(this.SourceName + "_Time");
+            const Cell = this.Grid.CellElementOf(Row, TimeColumn);
+            if (Cell) {
+                TimeColumn.Render(Cell, Row);
+            }
+        }
+    }
+
+    // ● static public
+    /**
+     * Splits a serialized date-time without converting its wall clock to the browser time zone.
+     * @param {string|Date|null} Value The stored date-time.
+     * @returns {RegExpMatchArray|null}
+     */
+    static MatchDateTime(Value) {
+        const Text = Value instanceof Date && Number.isFinite(Value.getTime()) ? Value.toISOString() : Value;
+        return typeof Text === "string"
+            ? Text.match(/^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2})(:\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:\d{2})?)?$/)
+            : null;
+    }
+};
+
 // ● web item page builder
 /**
  * Builds the first generated WebDesk item page surface from a data module item table.
@@ -940,6 +1053,19 @@ tp.WebItemPageBuilder = class {
         var ListSource;
         if (!(Grid instanceof tp.Grid) || !(Column instanceof tp.DataColumn))
             return null;
+        const Mode = Column.DateTimeDisplayMode;
+        const Split = Mode === tp.DateTimeDisplayMode.SeparateDateAndTime;
+        if (Split || Mode === tp.DateTimeDisplayMode.DateOnly || Mode === tp.DateTimeDisplayMode.TimeOnly) {
+            const DatePart = new tp.WebDetailDatePartColumn(Grid, Column, Mode === tp.DateTimeDisplayMode.TimeOnly, Split);
+            DatePart.ReadOnly = Column.IsReadOnlyUI;
+            Grid.Columns.push(DatePart);
+            if (Split) {
+                const TimePart = new tp.WebDetailDatePartColumn(Grid, Column, true, Split);
+                TimePart.ReadOnly = DatePart.ReadOnly;
+                Grid.Columns.push(TimePart);
+            }
+            return DatePart;
+        }
         if (Column.IsLookup) {
             ListSource = this.GetServerListSource(Column.LookupSource);
             if (ListSource instanceof tp.DataSource)

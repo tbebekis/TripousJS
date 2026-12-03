@@ -289,6 +289,18 @@ Object.freeze(tp.DataColumnType);
 
 // ● db formatting
 /**
+ * Presentation of a date or date-time field. Values match Tripous.Data.DateTimeDisplayMode.
+ * @enum {number}
+ */
+tp.DateTimeDisplayMode = {
+    Default: 0,
+    DateOnly: 1,
+    TimeOnly: 2,
+    SeparateDateAndTime: 3
+};
+Object.freeze(tp.DateTimeDisplayMode);
+
+/**
  * Helper methods for data formatting and parsing.
  */
 tp.Db = class {
