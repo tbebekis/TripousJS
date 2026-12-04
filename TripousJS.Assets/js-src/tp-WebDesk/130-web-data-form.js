@@ -966,7 +966,7 @@ tp.WebDataForm = class extends tp.WebForm {
      */
     async EditAsync() {
         var Id;
-        if (!(this.Module instanceof tp.DataModule) || this.IsReadOnly === true)
+        if (!(this.Module instanceof tp.DataModule))
             return;
         Id = this.GetSelectedListId();
         await this.EditItemAsync(Id);
@@ -977,7 +977,7 @@ tp.WebDataForm = class extends tp.WebForm {
      * @returns {Promise<void>} Returns a Promise.
      */
     async EditItemAsync(Id) {
-        if (!(this.Module instanceof tp.DataModule) || this.IsReadOnly === true || tp.IsEmpty(Id))
+        if (!(this.Module instanceof tp.DataModule) || tp.IsEmpty(Id))
             return;
         await this.ExecuteWithSpinner(async function () {
             await this.Module.Edit(Id);
