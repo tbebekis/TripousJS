@@ -792,6 +792,29 @@ tp.WebItemPageBuilder = class {
         return Row;
     }
     /**
+     * Adds a collapsed accordion item with a full-width editor for a large memo.
+     * @param {tp.Accordion} Accordion The item-page accordion.
+     * @param {tp.DataColumn} Column The large memo column.
+     * @returns {void}
+     */
+    CreateLargeMemoGroup(Accordion, Column) {
+        const Title = this.GetColumnTitle(Column);
+        const Content = this.CreateAccordionGroup(Accordion, Title, false);
+        if (!(Content instanceof HTMLElement)) {
+            return;
+        }
+
+        const Memo = new tp.Memo({
+            ...this.CreateControlParams(Column),
+            Id: tp.SafeId("LargeMemo"),
+            Parent: Content,
+        });
+        Memo.ToolTip = Column.DisplayToolTip;
+        Memo.Handle.classList.add("tp-WebItemPage-LargeMemo");
+        Memo.Handle.setAttribute("aria-label", Title);
+        this.Controls.push(Memo);
+    }
+    /**
      * Applies desktop-like row layout to generated field rows.
      * @returns {void}
      */
@@ -817,6 +840,7 @@ tp.WebItemPageBuilder = class {
     BuildFieldGroups(Parent, Table, DataSource) {
         var Groups = {};
         var GroupNames = [];
+        const LargeMemos = [];
         var Index;
         var Column;
         var GroupName;
@@ -834,6 +858,10 @@ tp.WebItemPageBuilder = class {
             Column = Table.Columns[Index];
             if (!this.CanRenderColumn(Column, Table))
                 continue;
+            if (Column.IsLargeMemo) {
+                LargeMemos.push(Column);
+                continue;
+            }
             GroupName = this.GetColumnGroup(Column);
             if (!Groups[GroupName]) {
                 Groups[GroupName] = [];
@@ -854,6 +882,9 @@ tp.WebItemPageBuilder = class {
                 ColumnParent = ColumnElement;
                 VisualColumns[VisualColumnIndex].forEach((Item) => this.CreateFieldRow(ColumnParent, Item));
             }
+        }
+        for (const Memo of LargeMemos) {
+            this.CreateLargeMemoGroup(Accordion, Memo);
         }
         this.ApplyFieldRowLayout();
     }

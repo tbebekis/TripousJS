@@ -702,6 +702,16 @@ fieldset.tp-GroupBox legend {
     position: relative;
 }
 
+.tp-WebItemPage-LargeMemo {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 280px;
+    max-height: 500px;
+    resize: vertical;
+    font-family: monospace;
+}
+
 /*---------------------------------------------------------------------------------------
   image box
 ---------------------------------------------------------------------------------------*/
