@@ -235,7 +235,7 @@ tp.AjaxOnRequestHeadersDefaultHandler = function (Args) {
 tp.Ajax = function (Args) {
     var Context = Args.Context;
     var Data = Args.Data;
-    var Url = encodeURI(Args.Url.toLowerCase());
+    var Url = encodeURI(Args.Url);
     var Async = true;
     var XHR;
     var Succeeded = function (Request) {
@@ -248,8 +248,19 @@ tp.Ajax = function (Args) {
 
         if (tp.IsEmpty(e))
             List.push("Status Text: " + XHR.statusText);
-        else if (e instanceof ProgressEvent)
-            List.push("Ajax call failed because of a failure on the network level");
+        else if (e instanceof ProgressEvent) {
+            switch (e.type) {
+                case "timeout":
+                    List.push("Ajax request timed out.");
+                    break;
+                case "abort":
+                    List.push("Ajax request was aborted.");
+                    break;
+                default:
+                    List.push("Ajax call failed because of a failure on the network level");
+                    break;
+            }
+        }
         else
             List.push("Error Text: " + tp.ExceptionText(e));
 
@@ -285,9 +296,9 @@ tp.Ajax = function (Args) {
             }
         }
     };
-    XHR.onerror = function (e) {
-        OnError(e);
-    };
+    XHR.onerror = OnError;
+    XHR.ontimeout = OnError;
+    XHR.onabort = OnError;
 
     try {
         XHR.open(Args.Method, Url, Async);
