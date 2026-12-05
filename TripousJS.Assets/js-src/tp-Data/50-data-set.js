@@ -66,7 +66,7 @@ tp.DataSet = class extends tp.Object {
             return;
         this.Name = Source.Name || this.Name;
         this.AssignSchema(Source);
-        this.AssignRows(Source.Tables, false);
+        this.AssignRows(Source.Tables);
     }
     /**
      * Assigns only schema values from a source object.
@@ -91,12 +91,11 @@ tp.DataSet = class extends tp.Object {
         }
     }
     /**
-     * Assigns row values from source tables to existing tables with the same name.
+     * Replaces rows in existing tables with rows from source tables of the same name.
      * @param {object[]} SourceTables The source tables.
-     * @param {boolean} UpdateExisting True to update existing rows by key field.
      * @returns {void}
      */
-    AssignRows(SourceTables, UpdateExisting) {
+    AssignRows(SourceTables) {
         var Index;
         var SourceTable;
         var Table;
@@ -106,7 +105,7 @@ tp.DataSet = class extends tp.Object {
             SourceTable = SourceTables[Index];
             Table = this.FindTable(SourceTable.Name);
             if (Table) {
-                Table.AssignRows(SourceTable.Rows, UpdateExisting);
+                Table.AssignRows(SourceTable.Rows);
                 Table.AssignDeletedRows(SourceTable.Deleted);
             }
         }

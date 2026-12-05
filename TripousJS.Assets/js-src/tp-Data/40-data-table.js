@@ -277,7 +277,7 @@ tp.DataTable = class extends tp.Object {
             return;
         this.Name = Source.Name || this.Name;
         this.AssignSchema(Source);
-        this.AssignRows(Source.Rows, false);
+        this.AssignRows(Source.Rows);
         this.AssignDeletedRows(Source.Deleted);
     }
     /**
@@ -310,12 +310,11 @@ tp.DataTable = class extends tp.Object {
         }
     }
     /**
-     * Assigns row values from a source row array.
+     * Replaces the table rows with rows from the source array.
      * @param {object[]} SourceRows The source rows.
-     * @param {boolean} UpdateExisting True to update existing rows by key field.
      * @returns {void}
      */
-    AssignRows(SourceRows, UpdateExisting) {
+    AssignRows(SourceRows) {
         var Index;
         var SourceRow;
         var Row;
@@ -324,14 +323,9 @@ tp.DataTable = class extends tp.Object {
         this.Rows.length = 0;
         for (Index = 0; Index < SourceRows.length; Index++) {
             SourceRow = SourceRows[Index];
-            Row = UpdateExisting === true ? this.FindRowByKey(SourceRow) : null;
-            if (Row)
-                Row.Assign(SourceRow);
-            else {
-                Row = new tp.DataRow(this, SourceRow);
-                Row.State = tp.DataRow.NormalizeState(SourceRow ? SourceRow.State : tp.DataRowState.Unchanged);
-                this.Rows.push(Row);
-            }
+            Row = new tp.DataRow(this, SourceRow);
+            Row.State = tp.DataRow.NormalizeState(SourceRow ? SourceRow.State : tp.DataRowState.Unchanged);
+            this.Rows.push(Row);
         }
     }
     /**
