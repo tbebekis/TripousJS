@@ -327,6 +327,11 @@ tp.WebDataForm = class extends tp.WebForm {
             this.IsReadOnly = Form.IsReadOnly === true;
         }
         if (this.Context instanceof tp.WebFormContext && this.Context.Options) {
+            const Actions = this.Context.Options.LocatorAllowedActions;
+            if (this.Context.Options.ForceReadOnly === true ||
+                (Number.isInteger(Actions) && (Actions & (tp.LocatorActions.Add | tp.LocatorActions.Edit)) === 0)) {
+                this.IsReadOnly = true;
+            }
             if (!tp.IsNil(this.Context.Options.InitialDataModule))
                 this.InitialDataModule = this.Context.Options.InitialDataModule || this.InitialDataModule;
             if (!tp.IsNil(this.Context.Options.InitialFormState))
@@ -945,11 +950,20 @@ tp.WebDataForm = class extends tp.WebForm {
         });
     }
     /**
+     * Checks an action against the locator policy of this modal form.
+     * @param {number} Action The locator action flag or combination of flags.
+     * @returns {boolean} True if at least one requested action is allowed.
+     */
+    AllowsLocatorAction(Action) {
+        const Actions = this.Context?.Options?.LocatorAllowedActions ?? tp.LocatorActions.All;
+        return (Actions & Action) !== 0;
+    }
+    /**
      * Starts an insert operation and displays the item page.
      * @returns {Promise<void>} Returns a Promise.
      */
     async InsertAsync() {
-        if (!(this.Module instanceof tp.DataModule) || this.IsReadOnly === true)
+        if (!(this.Module instanceof tp.DataModule) || this.IsReadOnly === true || !this.AllowsLocatorAction(tp.LocatorActions.Add))
             return;
         await this.ExecuteWithSpinner(async function () {
             await this.Module.Insert();
@@ -977,7 +991,8 @@ tp.WebDataForm = class extends tp.WebForm {
      * @returns {Promise<void>} Returns a Promise.
      */
     async EditItemAsync(Id) {
-        if (!(this.Module instanceof tp.DataModule) || tp.IsEmpty(Id))
+        if (!(this.Module instanceof tp.DataModule) || tp.IsEmpty(Id) ||
+            !this.AllowsLocatorAction(this.IsReadOnly ? tp.LocatorActions.View | tp.LocatorActions.Edit : tp.LocatorActions.Edit))
             return;
         await this.ExecuteWithSpinner(async function () {
             await this.Module.Edit(Id);
@@ -1057,7 +1072,7 @@ tp.WebDataForm = class extends tp.WebForm {
         var Id;
         var LogText;
         var Confirmed;
-        if (!(this.Module instanceof tp.DataModule) || this.IsReadOnly === true || this.FormState !== tp.WebDataFormState.List)
+        if (!(this.Module instanceof tp.DataModule) || this.IsReadOnly === true || !this.AllowsLocatorAction(tp.LocatorActions.Edit) || this.FormState !== tp.WebDataFormState.List)
             return;
         Id = this.GetSelectedListId();
         if (tp.IsEmpty(Id))
@@ -2301,9 +2316,10 @@ tp.WebDataForm = class extends tp.WebForm {
         this.SetButtonVisible("Ok", this.IsModal === true);
         this.SetButtonEnabled("Home", tp.ShowDataFormFactBoxPane !== false);
         this.SetButtonEnabled("ToggleIds", HasModule === true);
-        this.SetButtonEnabled("Insert", HasModule && this.IsReadOnly !== true && (IsListState === true || this.FormState === tp.WebDataFormState.Edit));
-        this.SetButtonEnabled("Edit", HasModule && HasSelectedListRow === true);
-        this.SetButtonEnabled("Delete", HasModule && this.IsReadOnly !== true && HasSelectedListRow === true);
+        this.SetButtonEnabled("Insert", HasModule && this.IsReadOnly !== true && this.AllowsLocatorAction(tp.LocatorActions.Add) && (IsListState === true || this.FormState === tp.WebDataFormState.Edit));
+        this.SetButtonEnabled("Edit", HasModule && HasSelectedListRow === true &&
+            this.AllowsLocatorAction(this.IsReadOnly ? tp.LocatorActions.View | tp.LocatorActions.Edit : tp.LocatorActions.Edit));
+        this.SetButtonEnabled("Delete", HasModule && this.IsReadOnly !== true && this.AllowsLocatorAction(tp.LocatorActions.Edit) && HasSelectedListRow === true);
         this.SetButtonEnabled("Refresh", HasModule && this.FormState === tp.WebDataFormState.Edit && this.Module.Row != null);
         this.SetButtonEnabled("Save", HasModule && this.IsReadOnly !== true && IsItemState === true);
         this.SetButtonEnabled("Cancel", IsItemState === true);

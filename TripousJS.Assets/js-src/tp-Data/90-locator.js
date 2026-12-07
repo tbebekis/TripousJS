@@ -306,6 +306,20 @@ tp.LocatorFieldDef = class {
 };
 
 /**
+ * Flags for the actions offered by a locator menu.
+ * @enum {number}
+ */
+tp.LocatorActions = {
+    None: 0,
+    ShowList: 1,
+    View: 2,
+    Add: 4,
+    Edit: 8,
+    All: 15
+};
+Object.freeze(tp.LocatorActions);
+
+/**
  * A locator definition.
  */
 tp.LocatorDef = class {
@@ -335,6 +349,11 @@ tp.LocatorDef = class {
          * @type {string}
          */
         this.WebForm = "";
+        /**
+         * Actions offered by this locator.
+         * @type {number}
+         */
+        this.AllowedActions = tp.LocatorActions.All;
         /**
          * Minimum search text length.
          * @type {number}
@@ -392,6 +411,16 @@ tp.LocatorDef = class {
         this.KeyField = tp.IsNil(Source.KeyField) ? this.KeyField : String(Source.KeyField);
         this.Form = tp.IsNil(Source.Form) ? this.Form : String(Source.Form);
         this.WebForm = tp.IsNil(Source.WebForm) ? this.WebForm : String(Source.WebForm);
+        if (Number.isInteger(Source.AllowedActions)) {
+            this.AllowedActions = Source.AllowedActions & tp.LocatorActions.All;
+        } else if (typeof Source.AllowedActions === "string") {
+            this.AllowedActions = tp.LocatorActions.None;
+            for (const Name of Source.AllowedActions.split(",")) {
+                const Action = Object.keys(tp.LocatorActions).find(Key => tp.IsSameText(Key, Name.trim()));
+                if (Action)
+                    this.AllowedActions |= tp.LocatorActions[Action];
+            }
+        }
         this.MinimumSearchLength = tp.IsNumber(Source.MinimumSearchLength) ? Source.MinimumSearchLength : this.MinimumSearchLength;
         this.MaximumResultCount = tp.IsNumber(Source.MaximumResultCount) ? Source.MaximumResultCount : this.MaximumResultCount;
         this.Fields = [];

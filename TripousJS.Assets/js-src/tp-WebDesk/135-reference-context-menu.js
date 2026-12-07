@@ -6,6 +6,7 @@
 tp.ReferenceMenuActionType = {
     ShowList: "ShowList",
     Reload: "Reload",
+    View: "View",
     Edit: "Edit",
     Add: "Add",
     Clear: "Clear"
@@ -42,6 +43,11 @@ tp.ReferenceContextMenu = class extends tp.Object {
         this.Menu = new tp.ContextMenu();
         this.mnuShowList = this.Menu.AddMenuItem("Show List", tp.ReferenceMenuActionType.ShowList);
         this.mnuReload = this.Menu.AddMenuItem("Reload", tp.ReferenceMenuActionType.Reload);
+        /**
+         * Menu item that opens the current record for viewing.
+         * @type {tp.MenuItem}
+         */
+        this.mnuView = this.Menu.AddMenuItem("View", tp.ReferenceMenuActionType.View);
         this.mnuEdit = this.Menu.AddMenuItem("Edit", tp.ReferenceMenuActionType.Edit);
         this.mnuAdd = this.Menu.AddMenuItem("Add", tp.ReferenceMenuActionType.Add);
         this.mnuClear = this.Menu.AddMenuItem("Clear", tp.ReferenceMenuActionType.Clear);
@@ -90,10 +96,31 @@ tp.ReferenceContextMenu = class extends tp.Object {
             Menu: this,
             LocatorBox: this.LocatorBox,
             FormName: this.GetFormName(),
-            RowId: ActionType === tp.ReferenceMenuActionType.Edit ? this.GetRowId() : null,
+            RowId: ActionType === tp.ReferenceMenuActionType.Edit || ActionType === tp.ReferenceMenuActionType.View ? this.GetRowId() : null,
             Caller: this.LocatorBox instanceof tp.LocatorBox ? this.LocatorBox.fButton || this.LocatorBox.Handle : null,
             Result: null
         };
+    }
+    /**
+     * Checks whether the locator offers the requested menu action.
+     * @param {string} ActionType The action type.
+     * @returns {boolean} True if the locator offers the action.
+     */
+    IsActionAllowed(ActionType) {
+        const Actions = this.GetLocatorDef()?.AllowedActions ?? tp.LocatorActions.All;
+        switch (ActionType) {
+            case tp.ReferenceMenuActionType.ShowList:
+                return (Actions & tp.LocatorActions.ShowList) !== 0;
+            case tp.ReferenceMenuActionType.View:
+                return (Actions & tp.LocatorActions.View) !== 0;
+            case tp.ReferenceMenuActionType.Add:
+                return (Actions & tp.LocatorActions.Add) !== 0;
+            case tp.ReferenceMenuActionType.Edit:
+            case tp.ReferenceMenuActionType.Clear:
+                return (Actions & tp.LocatorActions.Edit) !== 0;
+            default:
+                return false;
+        }
     }
     /**
      * Returns true when this menu can open.
@@ -102,7 +129,7 @@ tp.ReferenceContextMenu = class extends tp.Object {
     CanOpen() {
         if (!(this.LocatorBox instanceof tp.LocatorBox))
             return false;
-        if (this.LocatorBox.ReadOnly === true)
+        if (this.LocatorBox.ReadOnly === true || this.GetLocatorDef()?.AllowedActions === tp.LocatorActions.None)
             return false;
         return !this.Host || !tp.IsFunction(this.Host.CanOpenRefContextMenu) || this.Host.CanOpenRefContextMenu(this) === true;
     }
@@ -113,14 +140,14 @@ tp.ReferenceContextMenu = class extends tp.Object {
      */
     CanExecute(ActionType) {
         var Context;
-        if (this.CanOpen() !== true)
+        if (this.CanOpen() !== true || !this.IsActionAllowed(ActionType))
             return false;
         Context = this.CreateContext(ActionType);
         if (this.Host && tp.IsFunction(this.Host.CanExecuteReferenceMenu))
             return this.Host.CanExecuteReferenceMenu(Context) === true;
         if (ActionType === tp.ReferenceMenuActionType.ShowList)
             return !tp.IsBlank(Context.FormName) && tp.IsFunction(tp.ReferenceContextMenu.ShowDataFormModalAsync);
-        if (ActionType === tp.ReferenceMenuActionType.Edit)
+        if (ActionType === tp.ReferenceMenuActionType.Edit || ActionType === tp.ReferenceMenuActionType.View)
             return !tp.IsBlank(Context.FormName) && !tp.IsEmpty(Context.RowId) && tp.IsFunction(tp.ReferenceContextMenu.ShowDataFormModalAsync);
         if (ActionType === tp.ReferenceMenuActionType.Add)
             return !tp.IsBlank(Context.FormName) && tp.IsFunction(tp.ReferenceContextMenu.ShowDataFormModalAsync);
@@ -133,12 +160,18 @@ tp.ReferenceContextMenu = class extends tp.Object {
      * @returns {void}
      */
     EnableMenuItems() {
-        this.mnuReload.Visible = false;
-        this.mnuShowList.Enabled = this.CanExecute(tp.ReferenceMenuActionType.ShowList);
-        this.mnuReload.Enabled = false;
-        this.mnuEdit.Enabled = this.CanExecute(tp.ReferenceMenuActionType.Edit);
-        this.mnuAdd.Enabled = this.CanExecute(tp.ReferenceMenuActionType.Add);
-        this.mnuClear.Enabled = this.CanExecute(tp.ReferenceMenuActionType.Clear);
+        const Items = [
+            [this.mnuShowList, tp.ReferenceMenuActionType.ShowList],
+            [this.mnuReload, tp.ReferenceMenuActionType.Reload],
+            [this.mnuView, tp.ReferenceMenuActionType.View],
+            [this.mnuEdit, tp.ReferenceMenuActionType.Edit],
+            [this.mnuAdd, tp.ReferenceMenuActionType.Add],
+            [this.mnuClear, tp.ReferenceMenuActionType.Clear]
+        ];
+        for (const [Item, Action] of Items) {
+            Item.Visible = this.IsActionAllowed(Action);
+            Item.Enabled = Item.Visible && this.CanExecute(Action);
+        }
     }
     /**
      * Shows the reference list.
@@ -147,10 +180,23 @@ tp.ReferenceContextMenu = class extends tp.Object {
      */
     async ExecuteShowList(Context) {
         var Dialog = await tp.ReferenceContextMenu.ShowDataFormModalAsync(Context.FormName, {
-            InitialAction: "List"
+            InitialAction: "List",
+            LocatorAllowedActions: this.GetLocatorDef()?.AllowedActions ?? tp.LocatorActions.All
         });
         if (Dialog && Dialog.DialogResult === tp.DialogResult.OK)
             await this.SetReferenceValueAsync(Dialog.ResultData);
+    }
+    /**
+     * Opens the selected record for viewing.
+     * @param {object} Context The command context.
+     * @returns {Promise<void>} A promise that completes when the form closes.
+     */
+    async ExecuteView(Context) {
+        await tp.ReferenceContextMenu.ShowDataFormModalAsync(Context.FormName, {
+            InitialAction: "Edit",
+            InitialKeyValue: Context.RowId,
+            ForceReadOnly: true
+        });
     }
     /**
      * Edits the selected reference item.
@@ -160,7 +206,8 @@ tp.ReferenceContextMenu = class extends tp.Object {
     async ExecuteEdit(Context) {
         var Dialog = await tp.ReferenceContextMenu.ShowDataFormModalAsync(Context.FormName, {
             InitialAction: "Edit",
-            InitialKeyValue: Context.RowId
+            InitialKeyValue: Context.RowId,
+            LocatorAllowedActions: this.GetLocatorDef()?.AllowedActions ?? tp.LocatorActions.All
         });
         if (Dialog && Dialog.DialogResult === tp.DialogResult.OK)
             await this.SetReferenceValueAsync(Context.RowId);
@@ -172,7 +219,8 @@ tp.ReferenceContextMenu = class extends tp.Object {
      */
     async ExecuteAdd(Context) {
         var Dialog = await tp.ReferenceContextMenu.ShowDataFormModalAsync(Context.FormName, {
-            InitialAction: "Insert"
+            InitialAction: "Insert",
+            LocatorAllowedActions: this.GetLocatorDef()?.AllowedActions ?? tp.LocatorActions.All
         });
         if (Dialog && Dialog.DialogResult === tp.DialogResult.OK)
             await this.SetReferenceValueAsync(Dialog.ResultData);
@@ -229,6 +277,8 @@ tp.ReferenceContextMenu = class extends tp.Object {
             }
             if (Command === tp.ReferenceMenuActionType.ShowList)
                 await this.ExecuteShowList(Context);
+            else if (Command === tp.ReferenceMenuActionType.View)
+                await this.ExecuteView(Context);
             else if (Command === tp.ReferenceMenuActionType.Edit)
                 await this.ExecuteEdit(Context);
             else if (Command === tp.ReferenceMenuActionType.Add)
