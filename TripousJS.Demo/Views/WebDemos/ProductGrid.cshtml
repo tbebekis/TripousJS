@@ -1,0 +1,127 @@
+@{
+    ViewData["Title"] = "Edit a grid row in a dialog";
+}
+
+<nav class="demo-index-link" aria-label="Demo navigation">
+    <a asp-action="Index">Web demos</a>
+</nav>
+<h1>Edit a grid row in a dialog</h1>
+<p>Select a product and open the editor. When the server accepts the changes, only the selected row is updated for this session.</p>
+<div class="html-code">
+    <button id="EditGridProduct" type="button" disabled>Edit selected product</button>
+    <p id="ProductGridStatus" role="status">Loading products…</p>
+    <div id="ProductGrid" class="demo-server-grid" data-products-url="@Url.Action("Products")"></div>
+
+    <template id="ProductDialogTemplate">
+        <form id="ProductDialogForm" class="demo-product-dialog" action="@Url.Action("SaveProduct")">
+            <div data-name-row data-setup="{ Text: 'Name', Control: { TypeName: 'TextBox' } }"></div>
+            <div data-price-row data-setup="{ Text: 'Price', Control: { TypeName: 'NumberBox', Decimals: 2 } }"></div>
+            <p class="demo-field-error" role="status"></p>
+        </form>
+    </template>
+</div>
+
+<partial name="_SourcePreview" />
+
+@section Scripts {
+    <partial name="_GridScripts" />
+    <partial name="_SourcePreviewScripts" />
+    <script class="js-code">
+        tp.Ready(async function () {
+            var Grid = new tp.Grid({ ElementOrSelector: "#ProductGrid", ReadOnly: true });
+            var btnEdit = tp.Select("#EditGridProduct");
+            var Status = tp.Select("#ProductGridStatus");
+            var Template = tp.Select("#ProductDialogTemplate");
+            var Products;
+            var Table = new tp.DataTable("Products");
+
+            Table.AddColumn({ Name: "Id", DataType: tp.DataType.Integer });
+            Table.AddColumn({ Name: "Name", Title: "Product", DataType: tp.DataType.String });
+            Table.AddColumn({ Name: "Category", DataType: tp.DataType.String });
+            Table.AddColumn({ Name: "Price", DataType: tp.DataType.Decimal });
+
+            try {
+                var Response = await tp.Ajax.GetAsync(Grid.Handle.dataset.productsUrl);
+                Products = Response.Packet;
+                Products.forEach(function (Product) {
+                    Table.AddRow([Product.Id, Product.Name, Product.Category, Product.Price]);
+                });
+                Table.AcceptChanges();
+            } catch (Error) {
+                Status.textContent = "Could not load products. Reload the page to try again.";
+                return;
+            }
+
+            var Source = new tp.DataSource(Table);
+            Grid.DataSource = Source;
+            btnEdit.disabled = !Source.Current;
+            Source.On("PositionChanged", function () { btnEdit.disabled = !Source.Current; });
+            Status.textContent = "Select a product to edit.";
+
+            tp.On(btnEdit, "click", function () {
+                var Row = Source.Current;
+                if (!Row)
+                    return;
+
+                var Product = Products.find(function (Item) { return Item.Id === Row.GetByName("Id"); });
+                var Form = Template.content.firstElementChild.cloneNode(true);
+                var ErrorMessage = Form.querySelector("[role=status]");
+                var Closed = false;
+                var Dialog = new tp.ContentWindow({
+                    Text: "Edit product",
+                    Width: 410,
+                    Height: 260,
+                    Content: Form,
+                    ShowFooter: true,
+                    CloseFunc: function () { Closed = true; }
+                });
+                Dialog.ShowModal();
+                var edtName = new tp.CtrlRow({ ElementOrSelector: Form.querySelector("[data-name-row]") }).Control;
+                var edtPrice = new tp.CtrlRow({ ElementOrSelector: Form.querySelector("[data-price-row]") }).Control;
+                edtName.Text = Product.Name;
+                edtPrice.Value = Product.Price;
+                var btnSave = Dialog.CreateFooterButton("Save", "Save changes").Handle;
+                btnSave.type = "submit";
+                btnSave.setAttribute("form", Form.id);
+                btnSave.classList.add("demo-primary-button");
+                Dialog.CreateFooterButton("Cancel", "Cancel", tp.DialogResult.Cancel);
+                edtName.Handle.focus();
+
+                tp.On(Form, "submit", async function (Event) {
+                    Event.preventDefault();
+                    if (btnSave.disabled)
+                        return;
+
+                    btnSave.disabled = true;
+                    ErrorMessage.textContent = "";
+                    try {
+                        var Response = await tp.Ajax.PostModelAsync(Form.action, Object.assign({}, Product, {
+                            Name: edtName.Text,
+                            Price: Number(edtPrice.Value) || 0
+                        }));
+                        if (Closed)
+                            return;
+
+                        var Packet = Response.Packet;
+                        if (!Packet.IsValid) {
+                            ErrorMessage.textContent = [Packet.Errors.Name, Packet.Errors.Price].filter(Boolean).join(" ");
+                            return;
+                        }
+
+                        Object.assign(Product, Packet.Product);
+                        Row.SetByName("Name", Product.Name);
+                        Row.SetByName("Price", Product.Price);
+                        Status.textContent = "Updated " + Product.Name + ".";
+                        Dialog.Close();
+                        btnEdit.focus();
+                    } catch (Error) {
+                        if (!Closed)
+                            ErrorMessage.textContent = "Could not save the product. Try again.";
+                    } finally {
+                        btnSave.disabled = false;
+                    }
+                });
+            });
+        });
+    </script>
+}

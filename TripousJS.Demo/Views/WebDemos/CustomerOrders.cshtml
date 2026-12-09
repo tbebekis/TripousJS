@@ -1,0 +1,91 @@
+@model TripousJS.Demo.Controllers.DemoCustomer[]
+@{
+    ViewData["Title"] = "Customer orders master–detail";
+}
+
+<nav class="demo-index-link" aria-label="Demo navigation">
+    <a asp-action="Index">Web demos</a>
+</nav>
+<h1>Customer orders master–detail</h1>
+<p>Select a customer in the first grid to load their orders from the server.</p>
+<div class="html-code">
+    <h2>Customers</h2>
+    <div id="OrderCustomers" class="demo-server-grid"></div>
+    <table id="OrderCustomerData" hidden>
+        <tbody>
+            @foreach (var Customer in Model)
+            {
+                <tr data-id="@Customer.Id" data-name="@Customer.Name" data-country="@Customer.Country"></tr>
+            }
+        </tbody>
+    </table>
+    <h2>Orders</h2>
+    <p id="OrderStatus" role="status"></p>
+    <div id="CustomerOrders" class="demo-server-grid" data-orders-url="@Url.Action("Orders")"></div>
+</div>
+
+<partial name="_SourcePreview" />
+
+@section Scripts {
+    <partial name="_GridScripts" />
+    <partial name="_SourcePreviewScripts" />
+    <script class="js-code">
+        tp.Ready(function () {
+            var CustomerGrid = new tp.Grid({ ElementOrSelector: "#OrderCustomers", ReadOnly: true });
+            var OrderGrid = new tp.Grid({ ElementOrSelector: "#CustomerOrders", ReadOnly: true });
+            var Status = tp.Select("#OrderStatus");
+            var Customers = new tp.DataTable("Customers");
+            var Orders = new tp.DataTable("Orders");
+            var Request = 0;
+
+            Customers.AddColumn({ Name: "Id", DataType: tp.DataType.Integer });
+            Customers.AddColumn({ Name: "Name", Title: "Customer", DataType: tp.DataType.String });
+            Customers.AddColumn({ Name: "Country", DataType: tp.DataType.String });
+            document.querySelectorAll("#OrderCustomerData tr").forEach(function (Row) {
+                Customers.AddRow([Number(Row.dataset.id), Row.dataset.name, Row.dataset.country]);
+            });
+            Customers.AcceptChanges();
+
+            Orders.AddColumn({ Name: "Number", Title: "Order", DataType: tp.DataType.String });
+            Orders.AddColumn({ Name: "Product", DataType: tp.DataType.String });
+            Orders.AddColumn({ Name: "Quantity", DataType: tp.DataType.Integer });
+
+            var Source = new tp.DataSource(Customers);
+            CustomerGrid.DataSource = Source;
+            OrderGrid.DataSource = Orders;
+
+            /** Loads orders for the active customer and ignores superseded responses. */
+            async function LoadOrders() {
+                var CurrentRequest = ++Request;
+                var Customer = Source.Current;
+                OrderGrid.DataSource = Orders.Clone();
+                if (!Customer) {
+                    Status.textContent = "Select a customer.";
+                    return;
+                }
+
+                Status.textContent = "Loading orders for " + Customer.GetByIndex(1) + "…";
+                try {
+                    var Url = OrderGrid.Handle.dataset.ordersUrl;
+                    var Response = await tp.Ajax.GetAsync(Url, { CustomerId: Customer.GetByIndex(0) });
+                    if (CurrentRequest !== Request)
+                        return;
+
+                    var Table = Orders.Clone();
+                    Response.Packet.forEach(function (Order) {
+                        Table.AddRow([Order.Number, Order.Product, Order.Quantity]);
+                    });
+                    Table.AcceptChanges();
+                    OrderGrid.DataSource = Table;
+                    Status.textContent = Customer.GetByIndex(1) + " · " + Table.Rows.length + " orders";
+                } catch (Error) {
+                    if (CurrentRequest === Request)
+                        Status.textContent = "Could not load orders. Select a customer to try again.";
+                }
+            }
+
+            Source.On("PositionChanged", LoadOrders);
+            LoadOrders();
+        });
+    </script>
+}

@@ -1,0 +1,83 @@
+@{
+    ViewData["Title"] = "Customer grid with server paging";
+}
+
+<nav class="demo-index-link" aria-label="Demo navigation">
+    <a asp-action="Index">Web demos</a>
+</nav>
+<h1>Customer grid with server paging</h1>
+<p>Search by customer name or country, or page through the full list. The server returns up to five records at a time.</p>
+<div class="html-code">
+    <form id="CustomerSearch" action="@Url.Action("Customers")">
+        <label for="CustomerFilter">Name or country</label>
+        <input id="CustomerFilter" type="search" />
+        <button type="submit">Search</button>
+    </form>
+    <div id="CustomerGrid" class="demo-server-grid"></div>
+    <button id="PreviousPage" type="button" disabled>Previous</button>
+    <button id="NextPage" type="button" disabled>Next</button>
+    <p id="CustomerStatus" role="status"></p>
+</div>
+
+<partial name="_SourcePreview" />
+
+@section Scripts {
+    <partial name="_GridScripts" />
+    <partial name="_SourcePreviewScripts" />
+    <script class="js-code">
+        tp.Ready(function () {
+            var Form = tp.Select("#CustomerSearch");
+            var edtFilter = tp.Select("#CustomerFilter");
+            var btnPrevious = tp.Select("#PreviousPage");
+            var btnNext = tp.Select("#NextPage");
+            var Status = tp.Select("#CustomerStatus");
+            var Grid = new tp.Grid({ ElementOrSelector: "#CustomerGrid", ReadOnly: true });
+            var Filter = "";
+            var Page = 1;
+            var Request = 0;
+
+            /** Loads the requested page using the last submitted filter. */
+            async function LoadPage(PageNumber) {
+                var CurrentRequest = ++Request;
+                btnPrevious.disabled = true;
+                btnNext.disabled = true;
+                Status.textContent = "Loading customers…";
+
+                try {
+                    var Response = await tp.Ajax.GetAsync(Form.action, { Text: Filter, Page: PageNumber });
+                    if (CurrentRequest !== Request)
+                        return;
+
+                    var Packet = Response.Packet;
+                    var Table = new tp.DataTable("Customers");
+                    Table.AddColumn({ Name: "Id", DataType: tp.DataType.Integer });
+                    Table.AddColumn({ Name: "Name", Title: "Customer", DataType: tp.DataType.String });
+                    Table.AddColumn({ Name: "Country", DataType: tp.DataType.String });
+                    Packet.Rows.forEach(function (Customer) {
+                        Table.AddRow([Customer.Id, Customer.Name, Customer.Country]);
+                    });
+                    Table.AcceptChanges();
+                    Grid.DataSource = Table;
+                    Page = Packet.Page;
+                    btnPrevious.disabled = Page <= 1;
+                    btnNext.disabled = Page >= Packet.PageCount;
+                    Status.textContent = Packet.TotalCount === 0
+                        ? "No matching customers."
+                        : "Page " + Page + " of " + Packet.PageCount + " · " + Packet.TotalCount + " customers";
+                } catch (Error) {
+                    if (CurrentRequest === Request)
+                        Status.textContent = "Could not load customers. Submit the search to try again.";
+                }
+            }
+
+            tp.On(Form, "submit", function (Event) {
+                Event.preventDefault();
+                Filter = edtFilter.value;
+                LoadPage(1);
+            });
+            tp.On(btnPrevious, "click", function () { LoadPage(Page - 1); });
+            tp.On(btnNext, "click", function () { LoadPage(Page + 1); });
+            LoadPage(1);
+        });
+    </script>
+}

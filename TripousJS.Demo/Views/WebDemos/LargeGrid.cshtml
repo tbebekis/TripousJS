@@ -1,0 +1,88 @@
+@{
+    ViewData["Title"] = "Load 5,000 or 10,000 rows";
+}
+
+<nav class="demo-index-link" aria-label="Demo navigation">
+    <a asp-action="Index">Web demos</a>
+</nav>
+<h1>Load 5,000 or 10,000 rows</h1>
+<p>Request up to 10,000 rows of inventory data across 12 columns in one response. The grid renders the visible rows as you scroll.</p>
+<div class="html-code">
+    <form id="LargeGridRequest" action="@Url.Action("LargeGridRows")">
+        <label for="LargeGridCount">Rows to load</label>
+        <select id="LargeGridCount">
+            <option value="5000">5,000</option>
+            <option value="10000">10,000</option>
+        </select>
+        <button id="LoadLargeGrid" type="submit">Load rows</button>
+    </form>
+    <p id="LargeGridStatus" role="status">Ready to load rows.</p>
+    <div id="LargeGrid" class="demo-server-grid demo-server-grid-large"></div>
+</div>
+
+<partial name="_SourcePreview" />
+
+@section Scripts {
+    <partial name="_GridScripts" />
+    <partial name="_SourcePreviewScripts" />
+    <script class="js-code">
+        tp.Ready(function () {
+            var Form = tp.Select("#LargeGridRequest");
+            var cboCount = tp.Select("#LargeGridCount");
+            var btnLoad = tp.Select("#LoadLargeGrid");
+            var Status = tp.Select("#LargeGridStatus");
+            var Grid = new tp.Grid({ ElementOrSelector: "#LargeGrid", ReadOnly: true });
+
+            tp.On(Form, "submit", async function (Event) {
+                Event.preventDefault();
+                if (btnLoad.disabled)
+                    return;
+
+                btnLoad.disabled = true;
+                Status.textContent = "Loading rows…";
+                var Started = performance.now();
+
+                try {
+                    var Response = await tp.Ajax.GetAsync(Form.action, { Count: Number(cboCount.value) });
+                    var Received = performance.now();
+
+                    var Table = new tp.DataTable("Inventory");
+                    Table.AddColumn({ Name: "Id", DataType: tp.DataType.Integer });
+                    Table.AddColumn({ Name: "Product", DataType: tp.DataType.String });
+                    Table.AddColumn({ Name: "Sku", Title: "SKU", DataType: tp.DataType.String });
+                    Table.AddColumn({ Name: "Category", DataType: tp.DataType.String });
+                    Table.AddColumn({ Name: "Supplier", DataType: tp.DataType.String });
+                    Table.AddColumn({ Name: "Warehouse", DataType: tp.DataType.String });
+                    Table.AddColumn({ Name: "Bin", DataType: tp.DataType.String });
+                    Table.AddColumn({ Name: "Quantity", DataType: tp.DataType.Integer });
+                    Table.AddColumn({ Name: "Reserved", DataType: tp.DataType.Integer });
+                    Table.AddColumn({ Name: "ReorderPoint", Title: "Reorder point", DataType: tp.DataType.Integer });
+                    Table.AddColumn({ Name: "UnitPrice", Title: "Unit price", DataType: tp.DataType.Decimal });
+                    Table.AddColumn({ Name: "Active", DataType: tp.DataType.Boolean });
+                    Response.Packet.forEach(function (Item) {
+                        Table.AddRow([
+                            Item.Id, Item.Product, Item.Sku, Item.Category, Item.Supplier, Item.Warehouse,
+                            Item.Bin, Item.Quantity, Item.Reserved, Item.ReorderPoint, Item.UnitPrice, Item.Active
+                        ]);
+                    });
+                    Table.AcceptChanges();
+                    Grid.DataSource = Table;
+
+                    // Allow a paint after binding the rows before recording the elapsed time.
+                    await new Promise(function (Resolve) {
+                        requestAnimationFrame(function () { requestAnimationFrame(Resolve); });
+                    });
+                    var Finished = performance.now();
+                    Status.textContent = Table.Rows.length.toLocaleString("en") + " rows loaded · " +
+                        "Request and JSON: " + (Received - Started).toFixed(1) + " ms · " +
+                        "Table and first grid display: " + (Finished - Received).toFixed(1) + " ms · " +
+                        "Total: " + (Finished - Started).toFixed(1) + " ms";
+                } catch (Error) {
+                    Status.textContent = "Could not load rows. Select Load rows to try again.";
+                } finally {
+                    btnLoad.disabled = false;
+                }
+            });
+        });
+    </script>
+}

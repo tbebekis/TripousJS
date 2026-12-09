@@ -1,0 +1,64 @@
+@{
+    ViewData["Title"] = "Country and city lookup";
+}
+
+<nav class="demo-index-link" aria-label="Demo navigation">
+    <a asp-action="Index">Web demos</a>
+</nav>
+<h1>Country and city lookup</h1>
+<p>Choose a country to fetch its cities. Changing the country clears the previous city selection.</p>
+<div class="html-code">
+    <div class="demo-panel demo-panel-wide demo-panel-compact">
+        <label for="LookupCountry">Country</label>
+        <select id="LookupCountry" data-cities-url="@Url.Action("Cities")">
+            <option value="">Choose a country</option>
+            <option value="GR">Greece</option>
+            <option value="IT">Italy</option>
+            <option value="PT">Portugal</option>
+        </select>
+        <label for="LookupCity">City</label>
+        <select id="LookupCity" disabled></select>
+    </div>
+    <p id="CityLookupStatus" role="status">Choose a country.</p>
+</div>
+
+<partial name="_SourcePreview" />
+
+@section Scripts {
+    <partial name="_ControlScripts" />
+    <partial name="_SourcePreviewScripts" />
+    <script class="js-code">
+        tp.Ready(function () {
+            var cboCountry = new tp.HtmlComboBox({ ElementOrSelector: "#LookupCountry" });
+            var cboCity = new tp.HtmlComboBox({ ElementOrSelector: "#LookupCity" });
+            var Status = tp.Select("#CityLookupStatus");
+            var Request = 0;
+
+            tp.On(cboCountry.Handle, "change", async function () {
+                var CurrentRequest = ++Request;
+                var Country = cboCountry.Handle.value;
+                cboCity.Clear();
+                cboCity.Handle.disabled = true;
+                if (!Country) {
+                    Status.textContent = "Choose a country.";
+                    return;
+                }
+
+                Status.textContent = "Loading cities…";
+                try {
+                    var Response = await tp.Ajax.GetAsync(cboCountry.Handle.dataset.citiesUrl, { Country: Country });
+                    if (Request !== CurrentRequest)
+                        return;
+
+                    cboCity.List = Response.Packet;
+                    cboCity.Handle.selectedIndex = -1;
+                    cboCity.Handle.disabled = false;
+                    Status.textContent = "Choose a city.";
+                } catch (Error) {
+                    if (Request === CurrentRequest)
+                        Status.textContent = "Could not load cities. Select a country to try again.";
+                }
+            });
+        });
+    </script>
+}

@@ -52,6 +52,10 @@
     color: #0969da;
     font-size: 13px;
 }
+.demo-web-shell .demo-sidebar-header a {
+    display: block;
+    width: fit-content;
+}
 .demo-nav-group {
     border-bottom: 1px solid #e3e7eb;
 }
@@ -95,6 +99,9 @@
 .demo-nav-group-items a.is-selected {
     background: #dbeafe;
 }
+.demo-web-shell .demo-nav-group-items a + a {
+    margin-top: 0.75rem;
+}
 .demo-workspace {
     position: relative;
     min-width: 0;
@@ -120,6 +127,23 @@
 }
 .demo-list {
     margin-top: 24px;
+}
+.demo-mode-notice {
+    margin: 12px 0;
+    padding: 10px 12px;
+    border-left: 4px solid;
+}
+.demo-mode-notice strong,
+.demo-mode-notice span {
+    display: block;
+}
+.demo-mode-static {
+    color: #15552e;
+    background: #eaf6ed;
+}
+.demo-mode-web {
+    color: #123f75;
+    background: #eaf3ff;
 }
 .demo-index-link {
     margin-bottom: 18px;
@@ -147,6 +171,20 @@
 }
 .demo-panel-wide {
     grid-template-columns: minmax(160px, 220px) minmax(0, 1fr);
+}
+.demo-panel-compact,
+.demo-page.is-embedded .demo-panel-compact {
+    max-width: 420px;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+.demo-panel-compact input[type="checkbox"] {
+    justify-self: start;
+}
+.demo-panel-compact input[type="text"],
+.demo-panel-compact select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
 }
 .demo-panel-wide pre {
     grid-column: 1 / -1;
@@ -226,6 +264,23 @@
     margin: 0;
     padding: 0 20px 20px 20px;
 }
+.demo-source-actions {
+    margin-bottom: 12px;
+}
+.demo-source-link {
+    display: inline-block;
+    padding: 8px 14px;
+    border-radius: 4px;
+    background: #0969da;
+    color: #fff;
+    font-weight: 600;
+    text-decoration: none;
+}
+.demo-source-link:hover,
+.demo-source-link:focus-visible {
+    background: #074fa5;
+    color: #fff;
+}
 .demo-source-tabs {
     display: flex;
     gap: 4px;
@@ -264,4 +319,40 @@
 }
 .ace_editor {
     font-size: 17px;
+}
+
+.demo-server-grid {
+    height: 240px;
+    margin: 12px 0;
+}
+.demo-server-grid-large {
+    height: 420px;
+}
+.demo-product-form {
+    max-width: 640px;
+}
+.demo-product-form .tp-CtrlRow,
+.demo-product-form .tp-CheckBoxRow,
+.demo-product-dialog .tp-CtrlRow {
+    margin-bottom: 12px;
+}
+.demo-page .demo-primary-button {
+    padding: 8px 18px;
+    border: 1px solid #0969da;
+    border-radius: 4px;
+    background: #0969da;
+    color: #fff;
+    font-weight: 600;
+}
+.demo-page .demo-primary-button:hover:not(:disabled) {
+    background: #074fa5;
+}
+.demo-product-dialog {
+    padding: 16px;
+}
+.tp-WindowFooter > .demo-primary-button {
+    height: auto;
+}
+.demo-field-error {
+    color: #a42121;
 }

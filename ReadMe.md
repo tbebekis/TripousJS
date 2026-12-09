@@ -75,7 +75,7 @@ Open `TripousJS.slnx` in Rider and run the `TripousJS.Demo` launch profile with 
 dotnet run --project TripousJS.Demo
 ```
 
-Open `http://localhost:5090/` for the demo catalog. The MVC controller serves the shared HTML catalog and the static file middleware serves its 107 demo pages.
+Open `http://localhost:5090/` and choose **Static demos** for the shared HTML catalog or **Web demos** for examples that call an ASP.NET Core endpoint.
 
 ## Use the assets from ASP.NET Core
 

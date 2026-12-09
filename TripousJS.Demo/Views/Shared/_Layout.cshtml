@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"]</title>
+    <link rel="stylesheet" href="~/_content/TripousJS/css/tp-Variables.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/_content/TripousJS/css/tp.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/_content/TripousJS/css/tp-UI.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/assets/css/demos.css" asp-append-version="true" />
+</head>
+<body class="demo-page">
+    <script>
+        if (window.top !== window.self)
+            document.body.classList.add("is-embedded");
+    </script>
+    @if (ViewData["IsDemoShell"] is true)
+    {
+        @RenderBody()
+    }
+    else
+    {
+        <main class="demo-body">
+            @RenderBody()
+        </main>
+    }
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

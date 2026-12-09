@@ -1,14 +1,13 @@
 namespace TripousJS.Demo.Controllers;
 
-/// <summary>Serves the TripousJS demo catalog.</summary>
+/// <summary>Serves the entry page for the TripousJS demos.</summary>
 public class HomeController : Controller
 {
     // ● public
-    /// <summary>Returns the catalog shared with the static site.</summary>
-    /// <param name="Environment">The demo application's hosting environment.</param>
+    /// <summary>Displays the links to the static and web demos.</summary>
     [HttpGet("/")]
-    public IActionResult Index([FromServices] IWebHostEnvironment Environment)
+    public IActionResult Index()
     {
-        return PhysicalFile(Path.Combine(Environment.WebRootPath, "index.html"), "text/html; charset=utf-8");
+        return View();
     }
 }

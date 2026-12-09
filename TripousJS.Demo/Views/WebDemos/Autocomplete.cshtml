@@ -1,0 +1,38 @@
+@{
+    ViewData["Title"] = "Autocomplete with server data";
+}
+
+<nav class="demo-index-link" aria-label="Demo navigation">
+    <a asp-action="Index">Web demos</a>
+</nav>
+<h1>Autocomplete with server data</h1>
+<p>Type <code>html</code> or <code>script</code> to search the sample word list on the server.</p>
+<div class="html-code">
+    <div class="demo-panel demo-panel-wide demo-panel-compact">
+        <label for="AutocompleteStartsWith">Match the beginning</label>
+        <input id="AutocompleteStartsWith" type="checkbox" />
+        <label for="AutocompleteText">Search</label>
+        <input id="AutocompleteText" type="text" autocomplete="off" data-search-url="@Url.Action("SearchAutocomplete")" />
+    </div>
+</div>
+
+<partial name="_SourcePreview" />
+
+@section Scripts {
+    <partial name="_ControlScripts" />
+    <partial name="_SourcePreviewScripts" />
+    <script class="js-code">
+        tp.Ready(function () {
+            var edtSearch = tp.Select("#AutocompleteText");
+            var chStartsWith = tp.Select("#AutocompleteStartsWith");
+            var Autocomplete = new tp.AutocompleteList(edtSearch);
+            Autocomplete.ServerFunc = edtSearch.dataset.searchUrl;
+            Autocomplete.ListDisplayField = "Name";
+            Autocomplete.Active = true;
+
+            tp.On(chStartsWith, "change", function () {
+                Autocomplete.UseStartsWithFilter = chStartsWith.checked;
+            });
+        });
+    </script>
+}

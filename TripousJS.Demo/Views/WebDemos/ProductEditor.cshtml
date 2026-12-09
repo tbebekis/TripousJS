@@ -1,0 +1,105 @@
+@{
+    ViewData["Title"] = "Product editor with server validation";
+}
+
+<nav class="demo-index-link" aria-label="Demo navigation">
+    <a asp-action="Index">Web demos</a>
+</nav>
+<h1>Product editor with server validation</h1>
+<p>Clear the name or enter a zero price, then save to see the validation returned by the server. Accepted values stay on this page.</p>
+
+<div class="html-code">
+    <form id="ProductEditor" class="demo-product-form" action="@Url.Action("SaveProduct")" data-products-url="@Url.Action("Products")">
+        <fieldset id="ProductFields" disabled>
+            <div id="ProductNameRow" data-setup="{ Text: 'Name', Control: { TypeName: 'TextBox', Id: 'ProductName' } }"></div>
+            <p id="ProductNameError" class="demo-field-error" hidden></p>
+            <div id="ProductCategoryRow" data-setup="{ Text: 'Category', Control: { TypeName: 'ComboBox', ListOnly: true, List: ['Furniture', 'Accessories'] } }"></div>
+            <div id="ProductPriceRow" data-setup="{ Text: 'Price', Control: { TypeName: 'NumberBox', Id: 'ProductPrice', Decimals: 2 } }"></div>
+            <p id="ProductPriceError" class="demo-field-error" hidden></p>
+            <div id="ProductNotesRow" data-setup="{ Text: 'Notes', Control: { TypeName: 'Memo', Rows: 3 } }"></div>
+            <div id="ProductActiveRow" data-setup="{ Text: 'Active', Control: { TypeName: 'CheckBox' } }"></div>
+            <button class="demo-primary-button" type="submit">Save</button>
+        </fieldset>
+        <p id="ProductEditorStatus" role="status">Loading product…</p>
+    </form>
+</div>
+
+<partial name="_SourcePreview" />
+
+@section Scripts {
+    <partial name="_ControlScripts" />
+    <partial name="_SourcePreviewScripts" />
+    <script class="js-code">
+        tp.Ready(async function () {
+            var Form = tp.Select("#ProductEditor");
+            var Fields = tp.Select("#ProductFields");
+            var Status = tp.Select("#ProductEditorStatus");
+            var edtName = new tp.CtrlRow({ ElementOrSelector: "#ProductNameRow" }).Control;
+            var cboCategory = new tp.CtrlRow({ ElementOrSelector: "#ProductCategoryRow" }).Control;
+            var edtPrice = new tp.CtrlRow({ ElementOrSelector: "#ProductPriceRow" }).Control;
+            var edtNotes = new tp.CtrlRow({ ElementOrSelector: "#ProductNotesRow" }).Control;
+            var chActive = new tp.CheckBoxRow({ ElementOrSelector: "#ProductActiveRow" }).Control;
+            var ProductId;
+
+            /** Updates a field's validation message and accessibility state. */
+            function ShowFieldError(Control, ErrorSelector, Message) {
+                var ErrorElement = tp.Select(ErrorSelector);
+                ErrorElement.textContent = Message;
+                ErrorElement.hidden = !Message;
+                Control.Handle.setAttribute("aria-invalid", Message ? "true" : "false");
+                Control.Handle.setAttribute("aria-describedby", ErrorElement.id);
+            }
+
+            try {
+                var Response = await tp.Ajax.GetAsync(Form.dataset.productsUrl);
+                var Product = Response.Packet[0];
+                ProductId = Product.Id;
+                edtName.Text = Product.Name;
+                cboCategory.SelectedValue = Product.Category;
+                edtPrice.Value = Product.Price;
+                edtNotes.Text = Product.Notes;
+                chActive.Checked = Product.Active;
+                Fields.disabled = false;
+                Status.textContent = "Product loaded.";
+            } catch (Error) {
+                Status.textContent = "Could not load the product. Reload the page to try again.";
+                return;
+            }
+
+            tp.On(Form, "submit", async function (Event) {
+                Event.preventDefault();
+                if (Fields.disabled)
+                    return;
+
+                Fields.disabled = true;
+                Status.textContent = "Checking product…";
+                ShowFieldError(edtName, "#ProductNameError", "");
+                ShowFieldError(edtPrice, "#ProductPriceError", "");
+                try {
+                    var Response = await tp.Ajax.PostModelAsync(Form.action, {
+                        Id: ProductId,
+                        Name: edtName.Text,
+                        Category: cboCategory.SelectedValue || "",
+                        Price: Number(edtPrice.Value) || 0,
+                        Notes: edtNotes.Text,
+                        Active: chActive.Checked
+                    });
+                    var Packet = Response.Packet;
+                    ShowFieldError(edtName, "#ProductNameError", Packet.Errors.Name);
+                    ShowFieldError(edtPrice, "#ProductPriceError", Packet.Errors.Price);
+                    if (Packet.IsValid) {
+                        edtName.Text = Packet.Product.Name;
+                        edtPrice.Value = Packet.Product.Price;
+                        Status.textContent = "Server accepted " + Packet.Product.Name + ".";
+                    } else {
+                        Status.textContent = "Check the highlighted fields.";
+                    }
+                } catch (Error) {
+                    Status.textContent = "Could not submit the product. Try again.";
+                } finally {
+                    Fields.disabled = false;
+                }
+            });
+        });
+    </script>
+}

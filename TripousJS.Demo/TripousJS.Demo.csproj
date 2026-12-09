@@ -5,6 +5,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../TripousJS.Assets/TripousJS.Assets.csproj" />
+    <EmbeddedResource Include="Controllers/WebDemosController.cs" LogicalName="WebDemosController.cs" />
   </ItemGroup>
 
   <Target Name="BuildPages">

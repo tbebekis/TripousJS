@@ -1,0 +1,57 @@
+@{
+    ViewData["Title"] = "TripousJS Web Demos";
+    ViewData["IsDemoShell"] = true;
+}
+
+<div class="demo-shell demo-web-shell">
+    <aside class="demo-sidebar" aria-label="Web demo catalog">
+        <header class="demo-sidebar-header">
+            <h1>TripousJS Web Demos</h1>
+            <p class="demo-mode-notice demo-mode-web">
+                <strong>Backend required</strong>
+                <span>TripousJS controls with ASP.NET Core.</span>
+            </p>
+            <a asp-controller="Home" asp-action="Index">All demo catalogs</a>
+            <a href="https://github.com/tbebekis/TripousJS" target="_blank" rel="noopener noreferrer">GitHub repository</a>
+        </header>
+        <section class="demo-nav-group is-expanded">
+            <button type="button" class="demo-nav-group-button" data-demo-group-button>Introduction</button>
+            <div class="demo-nav-group-items">
+                <a asp-action="Intro" target="DemoFrame" data-demo-link>About these demos</a>
+            </div>
+        </section>
+        <section class="demo-nav-group">
+            <button type="button" class="demo-nav-group-button" data-demo-group-button>Controls</button>
+            <div class="demo-nav-group-items">
+                <a asp-action="Autocomplete" target="DemoFrame" data-demo-link>Autocomplete with server data</a>
+                <a asp-action="ProductEditor" target="DemoFrame" data-demo-link>Product editor with server validation</a>
+                <a asp-action="CountryCity" target="DemoFrame" data-demo-link>Country and city lookup</a>
+            </div>
+        </section>
+        <section class="demo-nav-group">
+            <button type="button" class="demo-nav-group-button" data-demo-group-button>Grid</button>
+            <div class="demo-nav-group-items">
+                <a asp-action="CustomerGrid" target="DemoFrame" data-demo-link>Customer grid with server paging</a>
+                <a asp-action="LargeGrid" target="DemoFrame" data-demo-link>Load 5,000 or 10,000 rows</a>
+                <a asp-action="ProductGrid" target="DemoFrame" data-demo-link>Edit a grid row in a dialog</a>
+            </div>
+        </section>
+        <section class="demo-nav-group">
+            <button type="button" class="demo-nav-group-button" data-demo-group-button>Data</button>
+            <div class="demo-nav-group-items">
+                <a asp-action="CustomerOrders" target="DemoFrame" data-demo-link>Customer orders master–detail</a>
+            </div>
+        </section>
+    </aside>
+    <main class="demo-workspace">
+        <iframe id="DemoFrame" name="DemoFrame" class="demo-frame" src="@Url.Action("Intro")" title="TripousJS Web Demo"></iframe>
+    </main>
+</div>
+
+@section Scripts {
+    <script src="~/_content/TripousJS/js/tp.js" asp-append-version="true"></script>
+    <script src="~/assets/js/demos.js" asp-append-version="true"></script>
+    <script>
+        Demos.RegisterShell();
+    </script>
+}
