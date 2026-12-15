@@ -258,13 +258,6 @@ tp.DataColumn = class extends tp.Object {
         return tp.Bf.In(tp.FieldFlags.ImagePath, this.Flags);
     }
     /**
-     * Returns true when the Searchable flag is set in Flags.
-     * @returns {boolean} Returns true when the column is searchable.
-     */
-    get IsSearchable() {
-        return tp.Bf.In(tp.FieldFlags.Searchable, this.Flags);
-    }
-    /**
      * Returns true when the Extra flag is set in Flags.
      * @returns {boolean} Returns true when the column is extra.
      */

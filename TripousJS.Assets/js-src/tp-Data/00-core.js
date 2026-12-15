@@ -225,9 +225,7 @@ tp.FieldFlags = {
     /** A foreign key field. */
     ForeignKey: 0x800,
     /** The field does NOT exist in the database. It just added to the DataTable schema for some reason. */
-    Extra: 0x1000,
-    /** Field is searchable and can be a part of a filter. */
-    Searchable: 0x2000
+    Extra: 0x1000
 };
 Object.freeze(tp.FieldFlags);
 
