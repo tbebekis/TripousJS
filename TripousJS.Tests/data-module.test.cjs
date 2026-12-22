@@ -148,3 +148,88 @@ test("retains the Avalon DataSet contract for legacy module packets", () => {
     assert.equal(Object.hasOwn(Module.toDataJSON().DataSet.Tables[0], "Columns"), false);
     assert.equal(Object.hasOwn(Module.toDataJSON(), "Tables"), false);
 });
+
+test("retains the Seven delete policy and sends the selected version", async () => {
+    const tp = loadRuntime();
+    const Source = createSevenCustomer(tp).DataModule;
+    Source.RowVersionFieldName = "Version";
+    Source.RequireRowVersionOnDelete = true;
+    const Module = new tp.DataModule(new tp.DataModule(Source).CreateSnapshot());
+    assert.equal(Module.RowVersionFieldName, "Version");
+    assert.equal(Module.RequireRowVersionOnDelete, true);
+    let Sent;
+    tp.AjaxRequest.Execute = async (Operation, Params) => {
+        assert.equal(Operation, "DataModule.Delete");
+        Sent = Params;
+        return { Success: true };
+    };
+    await assert.rejects(Module.Delete("C-1"), /requires/);
+    await assert.rejects(Module.Delete("C-1", ""), /empty/);
+    assert.equal(Sent, undefined);
+    const Version = "cb4038cf-fa5b-4ce2-a484-c4d198a88e49";
+    await Module.Delete("C-1", Version);
+    assert.equal(Sent.Id, "C-1");
+    assert.equal(Sent.ExpectedRowVersion, Version);
+    assert.equal(Module.tblList.Rows.length, 0);
+});
+
+test("omits a missing optional version from the delete request", async () => {
+    const tp = loadRuntime();
+    const Module = new tp.DataModule(createSevenCustomer(tp).DataModule);
+    let Sent;
+    tp.AjaxRequest.Execute = async (Operation, Params) => {
+        Sent = Params;
+        return { Success: false };
+    };
+    await Module.Delete("C-1");
+    assert.equal(Object.hasOwn(Sent, "ExpectedRowVersion"), false);
+    assert.equal(Module.tblList.Rows.length, 1);
+});
+
+test("WebDesk captures the selected version before awaiting confirmation", async () => {
+    const tp = loadRuntime();
+    tp.WebForm = class {};
+    tp.Ui = { RegisterType() {} };
+    tp.LocatorActions = { Edit: "Edit" };
+    const SourceFile = require("node:path").resolve(__dirname, "../TripousJS.Assets/js-src/tp-WebDesk/130-web-data-form.js");
+    require("node:vm").runInNewContext(require("node:fs").readFileSync(SourceFile, "utf8"), { tp });
+    const Packet = createSevenCustomer(tp).DataModule;
+    Packet.RowVersionFieldName = "Version";
+    Packet.RequireRowVersionOnDelete = true;
+    Packet.ListTable.Columns.push({ Name: "Version", DataType: tp.DataType.String });
+    const Version = "cb4038cf-fa5b-4ce2-a484-c4d198a88e49";
+    Packet.ListTable.Rows[0].Data.push(Version);
+    const Module = new tp.DataModule(Packet);
+    const Row = Module.tblList.Rows[0];
+    const Form = Object.create(tp.WebDataForm.prototype);
+    let Sent;
+    let ErrorText;
+    Object.assign(Form, {
+        Module,
+        FormState: tp.WebDataFormState.List,
+        ListGrid: { DataSource: { Current: Row } },
+        AllowsLocatorAction: () => true,
+        GetSelectedListId: () => Row.Get("Id"),
+        GetItemLogText: () => "Customer",
+        ExecuteWithSpinner: async Action => Action.call(Form),
+        UiLog() {},
+        ReportSuccess() {},
+        SelectListAsync() {},
+        EnsureListGridSelectedRow() {},
+        ReportError(Text) {
+            ErrorText = Text;
+        }
+    });
+    tp.YesNoBoxAsync = async () => {
+        Row.Set("Version", "b70a14fb-a51c-4033-ba32-c827925fc9ac");
+        return true;
+    };
+    tp.AjaxRequest.Execute = async (Operation, Params) => {
+        Sent = Params;
+        return { Success: true };
+    };
+    await Form.DeleteAsync();
+    assert.equal(ErrorText, undefined);
+    assert.equal(Sent.Id, "C-1");
+    assert.equal(Sent.ExpectedRowVersion, Version);
+});

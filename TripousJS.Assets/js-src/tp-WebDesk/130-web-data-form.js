@@ -1070,6 +1070,8 @@ tp.WebDataForm = class extends tp.WebForm {
      */
     async DeleteAsync() {
         var Id;
+        var ExpectedRowVersion;
+        var VersionField;
         var LogText;
         var Confirmed;
         if (!(this.Module instanceof tp.DataModule) || this.IsReadOnly === true || !this.AllowsLocatorAction(tp.LocatorActions.Edit) || this.FormState !== tp.WebDataFormState.List)
@@ -1079,11 +1081,18 @@ tp.WebDataForm = class extends tp.WebForm {
             return;
         LogText = this.GetItemLogText(Id);
         try {
+            VersionField = this.Module.RowVersionFieldName;
+            if (VersionField) {
+                ExpectedRowVersion = this.ListGrid.DataSource.Current.Get(VersionField, null) ?? undefined;
+            }
+            if (this.Module.RequireRowVersionOnDelete && tp.IsEmpty(ExpectedRowVersion)) {
+                throw new Error("Deletion requires '" + VersionField + "' in the selected list row.");
+            }
             Confirmed = await tp.YesNoBoxAsync("Delete item: " + LogText + "?");
             if (Confirmed !== true)
                 return;
             await this.ExecuteWithSpinner(async function () {
-                await this.Module.Delete(Id);
+                await this.Module.Delete(Id, ExpectedRowVersion);
                 this.UiLog("Deleted " + LogText);
                 this.ReportSuccess("Deleted " + LogText);
                 await this.SelectListAsync();

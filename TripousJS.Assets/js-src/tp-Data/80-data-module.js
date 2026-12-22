@@ -115,6 +115,8 @@ tp.DataModule = class extends tp.Object {
         this.SecurityLevel = 0;
         this.GuidOids = true;
         this.CascadeDeletes = true;
+        this.RowVersionFieldName = "";
+        this.RequireRowVersionOnDelete = false;
         this.ItemCaptionField = "";
         this.MainTableName = "";
         this.ListTableName = "";
@@ -255,6 +257,8 @@ tp.DataModule = class extends tp.Object {
             SecurityLevel: this.SecurityLevel,
             GuidOids: this.GuidOids,
             CascadeDeletes: this.CascadeDeletes,
+            RowVersionFieldName: this.RowVersionFieldName,
+            RequireRowVersionOnDelete: this.RequireRowVersionOnDelete,
             ItemCaptionField: this.ItemCaptionField,
             MainTableName: this.MainTableName,
             ListTableName: this.ListTableName,
@@ -367,6 +371,8 @@ tp.DataModule = class extends tp.Object {
         this.SecurityLevel = tp.IsNumber(Source.SecurityLevel) ? Source.SecurityLevel : 0;
         this.GuidOids = Source.GuidOids !== false;
         this.CascadeDeletes = Source.CascadeDeletes !== false;
+        this.RowVersionFieldName = Source.RowVersionFieldName || "";
+        this.RequireRowVersionOnDelete = Source.RequireRowVersionOnDelete === true;
         this.ItemCaptionField = Source.ItemCaptionField || "";
         this.MainTableName = Source.MainTableName || "";
         this.ListTableName = Source.ListTableName || "";
@@ -443,12 +449,22 @@ tp.DataModule = class extends tp.Object {
         return Action;
     }
     /**
-     * Deletes an item.
+     * Deletes the selected version of an item.
      * @param {*} Id The item id.
+     * @param {string} [ExpectedRowVersion] The version captured before confirmation.
      * @returns {Promise<tp.DataModuleAction>} Returns the action.
      */
-    async Delete(Id) {
-        var Action = await this.ExecuteAction("DataModule.Delete", this.CreateParams({ Id: Id }));
+    async Delete(Id, ExpectedRowVersion) {
+        var Params = { Id: Id };
+        if (ExpectedRowVersion !== undefined) {
+            if (typeof ExpectedRowVersion !== "string" || !ExpectedRowVersion.trim()) {
+                throw new Error("ExpectedRowVersion cannot be empty.");
+            }
+            Params.ExpectedRowVersion = ExpectedRowVersion;
+        } else if (this.RequireRowVersionOnDelete) {
+            throw new Error("Deletion requires the selected row version.");
+        }
+        var Action = await this.ExecuteAction("DataModule.Delete", this.CreateParams(Params));
         if (Action.Packet && Action.Packet.Success === true && this.tblList) {
             var Row = this.tblList.FindRow(this.tblList.KeyField, Id);
             if (Row)

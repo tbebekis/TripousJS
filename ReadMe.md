@@ -44,6 +44,14 @@ The grid builds its columns from the table and displays both customer records. T
 
 Use this packet directly for commits and draft calculations. The server validates the names and order against its own schema. Update cached copies of `tp-Data.js` before enabling strict commit validation. The legacy `DataSet` format is unchanged.
 
+## Versioned deletion in Seven
+
+Deploy both `tp-Data.js` and `tp-WebDesk.js` and refresh cached scripts before enabling required versions on the server. Older clients omit the version and the server will reject their requests when the policy is enabled.
+
+WebDesk reads the selected row's ID and the field named by `RowVersionFieldName` before opening the confirmation dialog. It sends a present version as `ExpectedRowVersion` to `DataModule.Delete`. If `RequireRowVersionOnDelete` is true, the list query must return that field. The column may be hidden. The server enforces the registered module policy independently.
+
+When calling `tp.DataModule.Delete(Id, ExpectedRowVersion)` directly, pass the version the user saw. Omit the second argument only when deletion without a version is allowed. A stale version requires a refresh and a new user decision.
+
 ## Controls
 
 `tp.Object` provides the event model used by components and data objects. `tp.Component` builds on it and gives a component a DOM element. You can wrap existing HTML or create the element in JavaScript, and configure it with a `CreateParams` object or a `data-setup` attribute. `tp.Control` extends `tp.Component` with common control behavior, including the hooks used by data-bound controls such as the grid.
