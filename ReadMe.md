@@ -38,6 +38,12 @@ The grid builds its columns from the table and displays both customer records. T
 
 ![TripousJS grid with nested department and region groups, salary subtotals, and head counts](tp.Grid.png)
 
+## Seven item packets
+
+`tp.DataModule.toDataJSON()` sends the entire Seven item tree, including empty details. It omits the list and stock tables. Each table includes `Columns` with just the names in the order used by `Data` in both `Rows` and `Deleted`. For example, `[{"Name":"Id"},{"Name":"CustomerId"}]` describes a row with `Data: ["A1","C1"]`.
+
+Use this packet directly for commits and draft calculations. The server validates the names and order against its own schema. Update cached copies of `tp-Data.js` before enabling strict commit validation. The legacy `DataSet` format is unchanged.
+
 ## Controls
 
 `tp.Object` provides the event model used by components and data objects. `tp.Component` builds on it and gives a component a DOM element. You can wrap existing HTML or create the element in JavaScript, and configure it with a `CreateParams` object or a `data-setup` attribute. `tp.Control` extends `tp.Component` with common control behavior, including the hooks used by data-bound controls such as the grid.

@@ -97,7 +97,7 @@ test("loads a Seven customer list, item, detail and stocks from a module respons
     assert.equal(Module.Stocks[0].Rows[0].Get("Name"), "Greece");
 });
 
-test("commits only the Seven item tables and their row states after restoring a snapshot", async () => {
+test("commits Seven item tables with ordered column names and row states after restoring a snapshot", async () => {
     const tp = loadRuntime();
     const Module = new tp.DataModule(createSevenCustomer(tp).DataModule);
     Module.CaptureCancelSnapshot();
@@ -118,10 +118,24 @@ test("commits only the Seven item tables and their row states after restoring a 
     assert.equal(Object.hasOwn(Sent.DataModule, "ListTable"), false);
     assert.equal(Object.hasOwn(Sent.DataModule, "Stocks"), false);
     assert.deepEqual(Sent.DataModule.Tables.map(Table => Table.Name), ["Customer", "Contact"]);
+    assert.deepEqual(Sent.DataModule.Tables[0].Columns, [{ Name: "Id" }]);
+    assert.deepEqual(Sent.DataModule.Tables[1].Columns, [{ Name: "Id" }, { Name: "CustomerId" }, { Name: "Phone" }]);
     assert.deepEqual(Sent.DataModule.Tables[1].Rows[0], {
         State: tp.DataRowState.Modified,
         Data: ["P-1", "C-1", "200"]
     });
+});
+
+test("includes column names for an empty detail without modifying the full schema", () => {
+    const tp = loadRuntime();
+    const Source = createSevenCustomer(tp).DataModule;
+    Source.Tables[1].Rows = [];
+    const Module = new tp.DataModule(Source);
+    const Packet = JSON.parse(JSON.stringify(Module.toDataJSON()));
+
+    assert.deepEqual(Packet.Tables[1].Rows, []);
+    assert.deepEqual(Packet.Tables[1].Columns, [{ Name: "Id" }, { Name: "CustomerId" }, { Name: "Phone" }]);
+    assert.equal(Module.FindTable("Contact").Columns[2].DataType, tp.DataType.String);
 });
 
 test("retains the Avalon DataSet contract for legacy module packets", () => {
@@ -131,5 +145,6 @@ test("retains the Avalon DataSet contract for legacy module packets", () => {
 
     assert.equal(Module.FindTable("Contact").Rows[0].Get("Phone"), "100");
     assert.equal(Module.toDataJSON().DataSet.Tables.length, 2);
+    assert.equal(Object.hasOwn(Module.toDataJSON().DataSet.Tables[0], "Columns"), false);
     assert.equal(Object.hasOwn(Module.toDataJSON(), "Tables"), false);
 });

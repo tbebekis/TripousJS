@@ -304,7 +304,8 @@ tp.DataModule = class extends tp.Object {
         };
     }
     /**
-     * Returns a compact plain object with row data only.
+     * Returns item rows for commit. Seven tables include column names in Row.Data order.
+     * Legacy DataSet packets retain their original shape.
      * @returns {object} Returns a compact data module packet.
      */
     toDataJSON() {
@@ -317,7 +318,7 @@ tp.DataModule = class extends tp.Object {
         }
         for (Index = 0; Index < SourceTables.length; Index++) {
             Table = SourceTables[Index];
-            Tables.push({
+            var Packet = {
                 Name: Table.Name,
                 KeyField: Table.KeyField,
                 MasterField: Table.MasterField,
@@ -326,7 +327,13 @@ tp.DataModule = class extends tp.Object {
                 AutoGenerateGuidKeys: Table.AutoGenerateGuidKeys,
                 Rows: Table.Rows.map(function (Row) { return this.CreateDataRowJson(Row); }, this),
                 Deleted: Table.Deleted.map(function (Row) { return this.CreateDataRowJson(Row); }, this)
-            });
+            };
+            if (this.fItemTableNames !== null) {
+                Packet.Columns = Table.Columns.map(function (Column) {
+                    return { Name: Column.Name };
+                });
+            }
+            Tables.push(Packet);
         }
         if (this.fItemTableNames !== null) {
             return { Name: this.Name, State: this.State, ItemTableName: this.ItemTableName, Tables: Tables };
