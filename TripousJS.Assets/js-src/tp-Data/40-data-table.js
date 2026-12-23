@@ -38,7 +38,7 @@ tp.DataTable = class extends tp.Object {
         this.fBatchCounter = 0;
         this.fKeyField = "Id";
         this.fMasterField = "Id";
-        this.fDetailField = "Id";
+        this.fDetailField = "";
         this.fKeyFieldIndex = -1;
         this.MasterTableName = "";
         this.AutoGenerateGuidKeys = true;
@@ -172,7 +172,7 @@ tp.DataTable = class extends tp.Object {
      * @returns {string} Returns the first detail field name.
      */
     get DetailField() {
-        return !tp.IsBlank(this.fDetailField) ? this.fDetailField : this.KeyField;
+        return this.fDetailField;
     }
     /**
      * Gets or sets the first detail field name.
@@ -180,7 +180,12 @@ tp.DataTable = class extends tp.Object {
      * @returns {void}
      */
     set DetailField(Value) {
-        this.fDetailField = tp.DataTable.NormalizeFieldName(Value, this.KeyField);
+        if (tp.IsArray(Value)) {
+            if (Value.length > 1)
+                tp.Throw("DetailField requires a single column name.");
+            Value = Value[0];
+        }
+        this.fDetailField = tp.IsBlank(Value) ? "" : String(Value);
     }
     /**
      * Gets the first key field column index.
@@ -298,7 +303,7 @@ tp.DataTable = class extends tp.Object {
         this.Name = Source.Name || this.Name;
         this.KeyField = tp.DataTable.NormalizeFieldName(Source.KeyField || Source.KeyFields || Source.PrimaryKeyField, this.KeyField);
         this.MasterField = tp.DataTable.NormalizeFieldName(Source.MasterField || Source.MasterFields || Source.MasterKeyField, this.MasterField);
-        this.DetailField = tp.DataTable.NormalizeFieldName(Source.DetailField || Source.DetailFields || Source.DetailKeyField, this.DetailField);
+        this.DetailField = Source.DetailField ?? Source.DetailFields ?? Source.DetailKeyField;
         this.fKeyFieldIndex = -1;
         this.MasterTableName = tp.IsNil(Source.MasterTableName) ? this.MasterTableName : String(Source.MasterTableName);
         this.AutoGenerateGuidKeys = Source.AutoGenerateGuidKeys !== false;

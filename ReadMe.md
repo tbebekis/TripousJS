@@ -10,6 +10,19 @@ TripousJS is a standalone JavaScript and CSS library that brings classic desktop
 
 `tp.DataTable` stores data in memory. A `tp.DataColumn` defines a field and its type, and a `tp.DataRow` holds the values for one record. `tp.DataSource` connects the table to bound controls and notifies them when data changes or the current row moves. This lets several controls work with the same records and current row.
 
+### Link a detail table
+
+Set the child column explicitly, even when it is named `Id`. A table's `DetailField` starts empty. The default `KeyField` and `MasterField` remain `Id`. TripousJS supports a single column per side of a relation.
+
+```js
+Lines.DetailField = "OrderId";
+var DetailSource = new tp.DataSource(Lines);
+DetailSource.DetailKeyField = Lines.DetailField;
+DetailSource.MasterSource = OrdersSource;
+```
+
+Set the fields before assigning `MasterSource`. The data source rejects missing or unknown columns before attaching to a master. A schema without a detail field clears any previous mapping.
+
 ### Bind a customer table to a grid
 
 Load the TripousJS scripts and styles shown in the [standalone browser example](Tools/browser-package/index.html). Add a host element, then run the JavaScript after the DOM is ready.

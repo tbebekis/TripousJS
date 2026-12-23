@@ -195,6 +195,20 @@ tp.DataSource = class extends tp.Object {
 
     // ● protected
     /**
+     * Checks the relation before attaching a master or using the working rows.
+     * @protected
+     * @param {tp.DataSource} Master The master source.
+     * @param {string} MasterField The parent column.
+     * @param {string} DetailField The explicitly supplied child column.
+     * @returns {void}
+     */
+    CheckRelation(Master, MasterField, DetailField) {
+        if (tp.IsBlank(DetailField) || this.Table.IndexOfColumn(DetailField) < 0)
+            tp.Throw("Missing or invalid DetailKeyField for " + this.Table.Name);
+        if (Master.Table.IndexOfColumn(MasterField) < 0)
+            tp.Throw("Invalid MasterKeyField for " + this.Table.Name);
+    }
+    /**
      * Returns the current working row list.
      * @protected
      * @returns {tp.DataRow[]} Returns the working rows.
@@ -207,6 +221,7 @@ tp.DataSource = class extends tp.Object {
         var Index;
         var RowValue;
         if (this.fMasterSource instanceof tp.DataSource) {
+            this.CheckRelation(this.fMasterSource, this.MasterKeyField, this.DetailKeyField);
             MasterKeyIndex = this.fMasterSource.Table.IndexOfColumn(this.MasterKeyField);
             DetailKeyIndex = this.Table.IndexOfColumn(this.DetailKeyField);
             if (MasterKeyIndex >= 0 && DetailKeyIndex >= 0) {
@@ -459,6 +474,8 @@ tp.DataSource = class extends tp.Object {
      * @returns {void}
      */
     set MasterSource(Value) {
+        if (Value instanceof tp.DataSource)
+            this.CheckRelation(Value, this.MasterKeyField, this.DetailKeyField);
         if (this.fMasterSource instanceof tp.DataSource)
             tp.ListRemove(this.fMasterSource.fDetails, this);
         this.fMasterSource = Value instanceof tp.DataSource ? Value : null;
@@ -479,6 +496,8 @@ tp.DataSource = class extends tp.Object {
      * @returns {void}
      */
     set MasterKeyField(Value) {
+        if (this.fMasterSource instanceof tp.DataSource)
+            this.CheckRelation(this.fMasterSource, tp.IsBlank(Value) ? "Id" : Value, this.DetailKeyField);
         this.fMasterKeyField = Value;
         this.MasterSource_PositionChanged();
     }
@@ -495,6 +514,8 @@ tp.DataSource = class extends tp.Object {
      * @returns {void}
      */
     set DetailKeyField(Value) {
+        if (this.fMasterSource instanceof tp.DataSource)
+            this.CheckRelation(this.fMasterSource, this.MasterKeyField, Value);
         this.fDetailKeyField = Value;
         this.MasterSource_PositionChanged();
     }

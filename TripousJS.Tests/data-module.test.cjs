@@ -233,3 +233,41 @@ test("WebDesk captures the selected version before awaiting confirmation", async
     assert.equal(Sent.Id, "C-1");
     assert.equal(Sent.ExpectedRowVersion, Version);
 });
+
+test("detail mapping is explicit across copies, schema replacement and JSON", () => {
+    const tp = loadRuntime();
+    const table = new tp.DataTable("Detail");
+    assert.equal(table.KeyField, "Id");
+    assert.equal(table.MasterField, "Id");
+    table.KeyField = "OrderId";
+    assert.equal(table.DetailField, "");
+    assert.equal(table.Clone().DetailField, "");
+    assert.equal(table.toJSON().DetailField, "");
+    table.DetailField = "OrderId";
+    assert.equal(table.Clone().DetailField, "OrderId");
+    table.AssignSchema({ Name: "Other", KeyField: "OtherId" });
+    assert.equal(table.DetailField, "");
+    table.AssignSchema({ DetailFields: ["OrderId"] });
+    assert.equal(table.DetailField, "OrderId");
+    table.DetailField = " ";
+    assert.equal(table.DetailField, "");
+    assert.throws(() => { table.DetailField = ["OrderId", "Zone"]; }, /DetailField/);
+});
+
+test("binding requires an explicit detail field and leaves invalid links detached", () => {
+    const tp = loadRuntime();
+    const master = new tp.DataSource(tp.DataTable.CreateFromList([{ Id: 1 }, { Id: 2 }]));
+    const child = new tp.DataSource(tp.DataTable.CreateFromList([{ Id: 2, OrderId: 1 }, { Id: 1, OrderId: 2 }]));
+    assert.throws(() => { child.MasterSource = master; }, /DetailKeyField/);
+    assert.equal(child.MasterSource, null);
+    child.DetailKeyField = "Missing";
+    assert.throws(() => { child.MasterSource = master; }, /DetailKeyField/);
+    child.DetailKeyField = "OrderId";
+    child.MasterSource = master;
+    assert.equal(child.Count, 1);
+    assert.equal(child.Get("Id"), 2);
+    assert.throws(() => { child.DetailKeyField = ""; }, /DetailKeyField/);
+    assert.equal(child.DetailKeyField, "OrderId");
+    master.Position = 1;
+    assert.equal(child.Get("Id"), 1);
+});
