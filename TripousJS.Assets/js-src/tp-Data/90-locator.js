@@ -365,6 +365,11 @@ tp.LocatorDef = class {
          */
         this.MaximumResultCount = 0;
         /**
+         * Scalar inputs declared by the locator and their source fields.
+         * @type {Array<{Name:string, DataType:string, SourceField:string}>}
+         */
+        this.Parameters = [];
+        /**
          * Locator fields.
          * @type {tp.LocatorFieldDef[]}
          */
@@ -423,6 +428,16 @@ tp.LocatorDef = class {
         }
         this.MinimumSearchLength = tp.IsNumber(Source.MinimumSearchLength) ? Source.MinimumSearchLength : this.MinimumSearchLength;
         this.MaximumResultCount = tp.IsNumber(Source.MaximumResultCount) ? Source.MaximumResultCount : this.MaximumResultCount;
+        this.Parameters = [];
+        if (tp.IsArray(Source.Parameters)) {
+            for (const Parameter of Source.Parameters) {
+                this.Parameters.push({
+                    Name: Parameter.Name,
+                    DataType: Parameter.DataType,
+                    SourceField: Parameter.SourceField
+                });
+            }
+        }
         this.Fields = [];
         if (tp.IsArray(Source.Fields)) {
             for (Index = 0; Index < Source.Fields.length; Index++)
@@ -433,6 +448,31 @@ tp.LocatorDef = class {
         this.ResultFields = tp.IsArray(Source.ResultFields) ? Source.ResultFields.slice() : [];
         this.ListVisibleFields = tp.IsArray(Source.ListVisibleFields) ? Source.ListVisibleFields.slice() : [];
         this.MapPlan = tp.IsObject(Source.MapPlan) ? new tp.LocatorMapPlan(Source.MapPlan) : null;
+    }
+    /**
+     * Captures only declared scalar values from the edited row.
+     * @param {tp.DataRow|object|null} Row The current work row.
+     * @returns {object} Values keyed by the SQL parameter names.
+     */
+    GetParameters(Row) {
+        const Values = Object.create(null);
+        for (const Parameter of this.Parameters) {
+            let Value = null;
+            if (Row instanceof tp.DataRow) {
+                Value = Row.Get(Parameter.SourceField, null);
+            } else if (Row && Object.hasOwn(Row, Parameter.SourceField)) {
+                Value = Row[Parameter.SourceField];
+            }
+            if (tp.IsNil(Value)) {
+                Value = null;
+            } else if (tp.IsDate(Value)) {
+                Value = Parameter.DataType === "Date" ? tp.FormatDateTime(Value, "yyyy-MM-dd") : Value.toISOString();
+            } else if (!tp.IsPrimitive(Value) || (typeof Value === "number" && !Number.isFinite(Value))) {
+                tp.Throw("Expected a scalar value for locator parameter " + Parameter.Name);
+            }
+            Values[Parameter.Name] = Value;
+        }
+        return Values;
     }
     /**
      * Returns search field names for a locator UI mode.

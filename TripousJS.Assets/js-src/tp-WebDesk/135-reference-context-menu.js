@@ -248,12 +248,19 @@ tp.ReferenceContextMenu = class extends tp.Object {
             this.LocatorBox.Clear();
             return;
         }
-        await this.LocatorBox.EnsureInfoAsync();
-        TargetRow = this.LocatorBox.GetTargetRow();
-        Request = this.LocatorBox.CreateRequest(null);
+        const Box = this.LocatorBox;
+        TargetRow = Box.GetTargetRow();
+        await Box.EnsureInfoAsync();
+        if (Box !== this.LocatorBox || TargetRow !== Box.GetTargetRow()) {
+            return;
+        }
+        Request = Box.CreateRequest(null);
         Request.KeyValue = Value;
         Request.IsMultiRow = false;
         Result = await tp.Locator.ExecuteAsync(Request);
+        if (Box !== this.LocatorBox || !Box.MatchesRequest(Request, TargetRow)) {
+            return;
+        }
         if (Result instanceof tp.LocatorResult && Result.FirstRow instanceof tp.DataRow) {
             Result.Apply(TargetRow);
             this.LocatorBox.SetInputValuesFromRow(Result.FirstRow);

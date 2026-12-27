@@ -64,6 +64,8 @@ tp.LocatorBox = class extends tp.Control {
         this.IsMultiRow = true;
         this.Value = null;
         this.Result = null;
+        this.fResultRequest = null;
+        this.fResultRow = null;
         this.TargetRow = null;
         this.Info = null;
         this.ReferenceContextMenu = null;
@@ -271,6 +273,8 @@ tp.LocatorBox = class extends tp.Control {
         this.ClearInputValues();
         this.Value = null;
         this.Result = null;
+        this.fResultRequest = null;
+        this.fResultRow = null;
         this.CloseDropDown();
     }
     /**
@@ -524,6 +528,8 @@ tp.LocatorBox = class extends tp.Control {
         }
         this.Value = null;
         this.Result = null;
+        this.fResultRequest = null;
+        this.fResultRow = null;
         this.CloseDropDown();
         this.Trigger("Cleared", { TargetRow: TargetRow });
     }
@@ -550,7 +556,8 @@ tp.LocatorBox = class extends tp.Control {
      */
     CreateRequest(Input) {
         var FieldName = Input ? Input.dataset.field || "" : "";
-        return {
+        var Locator = this.Info ? this.Info.Locator : null;
+        var Request = {
             LocatorName: this.GetLocatorName(),
             SearchTerm: Input ? this.GetSearchTerm(Input.value || "") : "",
             SearchField: FieldName,
@@ -559,6 +566,30 @@ tp.LocatorBox = class extends tp.Control {
             TableName: this.TableName,
             ReferenceField: this.ReferenceField || this.DataField
         };
+        if (Locator && Locator.Parameters.length > 0) {
+            Request.Parameters = Locator.GetParameters(this.GetTargetRow());
+        }
+        return Request;
+    }
+    /**
+     * Checks the destination and inputs before applying asynchronous results.
+     * @param {object} Request The captured search or key request.
+     * @param {tp.DataRow|object|null} Row The original row.
+     * @returns {boolean} True if the destination still matches the request.
+     */
+    MatchesRequest(Request, Row) {
+        if (Row !== this.GetTargetRow()) {
+            return false;
+        }
+        if (!Request.Parameters) {
+            return true;
+        }
+        const Locator = this.Info ? this.Info.Locator : null;
+        if (!Locator || Locator.Parameters.length !== Object.keys(Request.Parameters).length) {
+            return false;
+        }
+        const Values = Locator.GetParameters(Row);
+        return Locator.Parameters.every(Parameter => Values[Parameter.Name] === Request.Parameters[Parameter.Name]);
     }
     /**
      * Executes a locator search.
@@ -568,14 +599,14 @@ tp.LocatorBox = class extends tp.Control {
      */
     async SearchAsync(Input, ForceOpen) {
         var Result;
-        var TargetRow;
+        var TargetRow = this.GetTargetRow();
         var Token = ++this.fSearchToken;
         var SearchText = Input ? this.GetSearchTerm(Input.value || "") : "";
         var SearchField = Input ? Input.dataset.field || "" : "";
         if (this.ReadOnly === true)
             return;
         await this.EnsureInfoAsync();
-        if (Token !== this.fSearchToken)
+        if (Token !== this.fSearchToken || TargetRow !== this.GetTargetRow())
             return;
         if (Input && this.fInputs.indexOf(Input) < 0) {
             Input = !tp.IsBlank(SearchField) && this.fInputMap[SearchField] ? this.fInputMap[SearchField] : this.fInputs[0] || null;
@@ -588,12 +619,15 @@ tp.LocatorBox = class extends tp.Control {
         if (ForceOpen !== true && this.GetSearchTerm(this.fActiveInput.value || "").length < this.MinimumSearchLength)
             return;
         try {
-            Result = await tp.Locator.ExecuteAsync(this.CreateRequest(this.fActiveInput));
-            if (Token !== this.fSearchToken)
+            const Request = this.CreateRequest(this.fActiveInput);
+            Result = await tp.Locator.ExecuteAsync(Request);
+            if (Token !== this.fSearchToken || !this.MatchesRequest(Request, TargetRow)) {
                 return;
+            }
+            this.fResultRequest = Request;
+            this.fResultRow = TargetRow;
             this.Result = Result;
             if (Result.HasSingleResult && ForceOpen !== true) {
-                TargetRow = this.GetTargetRow();
                 Result.Apply(TargetRow);
                 this.SetInputValuesFromRow(Result.FirstRow);
                 this.OnLocated(Result, Result.FirstRow, TargetRow);
@@ -739,7 +773,7 @@ tp.LocatorBox = class extends tp.Control {
     SelectCurrentRow() {
         var Row = this.Result && this.Result.Table instanceof tp.DataTable && this.fSelectedIndex >= 0 ? this.Result.Table.Rows[this.fSelectedIndex] : null;
         var TargetRow = this.GetTargetRow();
-        if (this.Result instanceof tp.LocatorResult && Row) {
+        if (this.Result instanceof tp.LocatorResult && Row && this.fResultRequest && this.MatchesRequest(this.fResultRequest, this.fResultRow)) {
             this.Result.Apply(TargetRow, Row);
             this.SetInputValuesFromRow(Row);
             this.OnLocated(this.Result, Row, TargetRow);
@@ -902,6 +936,16 @@ tp.LocatorBox = class extends tp.Control {
  * @type {string}
  */
 tp.LocatorBox.prototype.tpClass = "tp.LocatorBox";
+/**
+ * Request that supplied the displayed choices.
+ * @type {object|null}
+ */
+tp.LocatorBox.prototype.fResultRequest = null;
+/**
+ * Destination row for the displayed choices.
+ * @type {tp.DataRow|object|null}
+ */
+tp.LocatorBox.prototype.fResultRow = null;
 /**
  * Optional reference context menu.
  * @type {*}
