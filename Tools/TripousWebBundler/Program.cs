@@ -158,7 +158,8 @@ internal static class Program
         }
 
         Builder.AppendLine();
-        return Builder.ToString();
+        // Normalize both fragment text and platform-specific AppendLine separators.
+        return Builder.ToString().Replace("\r\n", "\n");
     }
     /// <summary>Lists the bundles and the fragments each would contain.</summary>
     static private void WriteDryRun(DirectoryInfo OutputFolder, List<BundleGroup> Groups)

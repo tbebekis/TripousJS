@@ -143,7 +143,15 @@ For `tbebekis/TripousJS`, select **GitHub Actions** as the source in **Settings 
 
 ## Work on the JavaScript runtime
 
-Edit the source fragments in `TripousJS.Assets/js-src/`. Each subfolder produces one bundle under `TripousJS.Assets/wwwroot/js/`, in numeric fragment order followed by file name. The library build and `BuildPages` both invoke the bundler. A fresh checkout regenerates `tp.js`, `tp-Data.js`, `tp-UI.js`, `tp-Grid.js`, and `tp-WebDesk.js`.
+Edit JavaScript only in `TripousJS.Assets/js-src/`. Each subfolder produces one bundle in numeric fragment order followed by file name. A fresh checkout includes `tp.js`, `tp-Data.js`, `tp-UI.js`, `tp-Grid.js`, and `tp-WebDesk.js` under `TripousJS.Assets/wwwroot/js/`. Consumers such as Maven can package these files directly without .NET or Node.js.
+
+After changing a fragment, regenerate the bundles from the repository root with the .NET 10 SDK.
+
+```bash
+dotnet build TripousJS.Assets
+```
+
+Commit the changed bundles together with their source fragments. Both the library build and `BuildPages` run TripousWebBundler. GitHub Actions regenerates the bundles in a separate directory on every push and pull request. It checks the five filenames and compares the files byte for byte. Keep LF line endings on all platforms.
 
 ## Browser ZIP
 

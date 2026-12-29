@@ -47,6 +47,3 @@ CurrentWork.md
 ProjectGoal.md
 **/construction-order.md
 **/conventions.md
-
-## [ Generated TripousJS bundles ]
-/TripousJS.Assets/wwwroot/js/*.js

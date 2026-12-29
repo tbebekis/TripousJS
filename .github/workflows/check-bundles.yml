@@ -1,0 +1,28 @@
+name: Check JavaScript bundles
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Regenerate and compare bundles
+        shell: bash
+        run: |
+          temp=$(mktemp -d)
+          generated="$temp/js"
+          dotnet run --project Tools/TripousWebBundler -- \
+            --source TripousJS.Assets/js-src --output "$generated" --extension js
+          printf '%s\n' tp.js tp-Data.js tp-UI.js tp-Grid.js tp-WebDesk.js | sort > "$temp/expected.txt"
+          ls -1 "$generated" | sort | diff -u "$temp/expected.txt" -
+          diff -qr TripousJS.Assets/wwwroot/js "$generated"
