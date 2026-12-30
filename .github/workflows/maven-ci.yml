@@ -1,0 +1,47 @@
+name: Check TripousJS Maven package
+
+on:
+  push:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Check shared version and Maven revision
+        run: |
+          python3 Tools/version.py check
+          python3 TripousJS.Maven/test-version.py
+
+      - name: Check release tag
+        if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: python3 Tools/version.py check --tag "$RELEASE_TAG"
+
+      - name: Install and verify the development snapshot
+        run: |
+          repo="$RUNNER_TEMP/snapshot-repo"
+          mvn -B -ntp -f TripousJS.Maven/pom.xml -Dmaven.repo.local="$repo" clean install
+          version="$(cat VERSION)-SNAPSHOT"
+          installed="$repo/io/github/tbebekis/tripous-js/$version/tripous-js-$version"
+          cmp "TripousJS.Maven/target/tripous-js-$version.jar" "$installed.jar"
+          cmp TripousJS.Maven/target/.flattened-pom.xml "$installed.pom"
+
+      - name: Test release JARs and Central bundle with a disposable signing key
+        run: python3 TripousJS.Maven/test-central.py --dry-run

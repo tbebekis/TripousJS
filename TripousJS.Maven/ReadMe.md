@@ -57,6 +57,12 @@ The main JAR contains the browser runtime. The `sources` JAR keeps the original 
 
 The `release` profile attaches the two additional JARs. The version still comes from `-Drevision`. This command builds and tests the files locally without signing or uploading them.
 
+## Continuous integration
+
+The [Maven workflow](../.github/workflows/maven-ci.yml) runs on Ubuntu for pushes and pull requests. Other workflows can call it with `workflow_call` without inputs or secrets. It checks out the event commit with read-only repository access and uses Temurin 25.
+
+The job checks the shared version and Maven helper, validates version tags starting with `v`, and compares the installed snapshot JAR and POM with the build output. The Central dry run below also runs the release package tests. The job uses a disposable key and leaves the signed test bundle on the temporary runner. It requires no publishing credentials.
+
 ## Test the signed Central bundle locally
 
 Run the following command from the repository root with Python 3, Maven, a JDK and GnuPG (`gpg` and `gpgconf`) on the path.
