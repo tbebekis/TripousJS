@@ -22,6 +22,27 @@ This installs the development snapshot in your local Maven repository. Add the d
 
 Each developer or build agent needs the local installation until a release is available from a shared repository. After changing assets, repeat the clean install, rebuild the consuming application and restart it. For changes to JavaScript, edit the [source fragments](../TripousJS.Assets/js-src/) and [regenerate the bundles](../ReadMe.md#work-on-the-javascript-runtime) first.
 
+## Versioning
+
+The project uses Maven's `${revision}` property. Development builds use the release number with a `-SNAPSHOT` suffix. Maven writes a flattened POM with the resolved version into the JAR and the local repository. A normal Maven build needs no Python.
+
+The shared version tool uses the repository's `VERSION` file and calls `TripousJS.Maven/version.py` with a plain `MAJOR.MINOR.PATCH` number. In checkouts with the shared tool, run `python3 Tools/version.py check` to verify consistency. To change the version across the repository, use the shared command, for example `python3 Tools/version.py set 1.0.1`. Its Maven helper updates only the development revision.
+
+To test a release build locally with the shared tool, run
+
+```bash
+python3 Tools/version.py check && mvn -f TripousJS.Maven/pom.xml -Drevision="$(cat VERSION)" clean package
+```
+
+The override applies to this Maven invocation only. It leaves the source POM and JavaScript bundles unchanged.
+
+To check the Maven revision independently against an example version and run the helper tests, use
+
+```bash
+python3 TripousJS.Maven/version.py check 1.0.0
+python3 TripousJS.Maven/test-version.py
+```
+
 ## Use in Spring Boot MVC
 
 Spring Boot MVC serves the files under `META-INF/resources/_content/TripousJS/` with its standard static resource configuration. The following paths are relative to the application root. They work in an index page served at either `/` or `/minicrm/`. For nested pages, use your template engine's context-relative URL helper.
