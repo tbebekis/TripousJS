@@ -121,7 +121,15 @@ With its default static resource configuration, Spring Boot MVC serves the files
 
 ## Use the assets from ASP.NET Core
 
-Add a project reference to `TripousJS.Assets/TripousJS.Assets.csproj` and enable static file serving. Use this order in Razor layouts, including the control scripts your application needs:
+Use the [TripousJS NuGet package guide](TripousJS.Assets/nuget.md) for a Razor example. To try the package locally, run these commands from the repository root with the .NET 10 SDK and Python 3. Replace the project path with your application's project file.
+
+```bash
+dotnet pack TripousJS.Assets -c Release
+python3 Tools/check-nuget.py
+dotnet add /path/to/MyApp.csproj package TripousJS --version "$(cat VERSION)" --source "$PWD/TripousJS.Assets/bin/Release"
+```
+
+For development against a local checkout, use a project reference to `TripousJS.Assets/TripousJS.Assets.csproj` instead of the package. Enable static assets with `app.MapStaticAssets();` and load the styles and scripts in this order in Razor layouts:
 
 ```cshtml
 <link rel="stylesheet" href="~/_content/TripousJS/css/tp-Variables.css" asp-append-version="true" />
@@ -203,4 +211,4 @@ The archive is written to `TripousJS.Assets/obj/browser-package/`.
 
 ## Planned package manager distribution
 
-NuGet and npm packages are planned for future releases.
+Distribution through npm is planned.

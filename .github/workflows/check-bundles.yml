@@ -37,3 +37,7 @@ jobs:
           printf '%s\n' tp.js tp-Data.js tp-UI.js tp-Grid.js tp-WebDesk.js | sort > "$temp/expected.txt"
           ls -1 "$generated" | sort | diff -u "$temp/expected.txt" -
           diff -qr TripousJS.Assets/wwwroot/js "$generated"
+      - name: Pack the Razor Class Library
+        run: dotnet pack TripousJS.Assets/TripousJS.Assets.csproj -c Release
+      - name: Verify the NuGet package
+        run: python Tools/check-nuget.py

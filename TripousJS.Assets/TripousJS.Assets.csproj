@@ -2,7 +2,25 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <PackageId>TripousJS</PackageId>
+    <Version>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../VERSION').Trim())</Version>
+    <Authors>Theodoros Bebekis</Authors>
+    <Description>JavaScript controls, data binding, editable grids and dialogs for ASP.NET Core applications. Includes the TripousJS runtime, styles and SVG icons.</Description>
+    <PackageTags>TripousJS;JavaScript;ASP.NET Core;Razor;Grid;WebDesk</PackageTags>
+    <PackageProjectUrl>https://github.com/tbebekis/TripousJS</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/tbebekis/TripousJS.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>Tripous.jpg</PackageIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../LICENSE" Pack="true" PackagePath="/" />
+    <None Update="nuget.md" Pack="true" PackagePath="README.md" />
+    <None Update="Tripous.jpg" Pack="true" PackagePath="/" />
+    <!-- Keep demo images available to project references but out of the NuGet package. -->
+    <_StaticWebAssetExcludedFromPack Include="$(MSBuildProjectDirectory)/wwwroot/images/demos/**/*" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="../Tools/TripousWebBundler/TripousWebBundler.csproj"
