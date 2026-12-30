@@ -314,9 +314,19 @@ python3 Tools/version.py set 1.0.1
 
 This updates VERSION, `tp.Version` in the source and regenerated `tp.js`, and the default Maven revision. It does not create a tag or publish packages. Local Maven installs add `-SNAPSHOT`. For a local release build use `mvn -f TripousJS.Maven/pom.xml -Drevision="$(cat VERSION)" clean package`. See the [Maven guide](TripousJS.Maven/ReadMe.md) for standalone installation.
 
-## Browser ZIP
+## Publishing a release
 
-When a GitHub Release is published from a version tag such as `v1.0.0`, GitHub Actions builds and attaches `TripousJS-1.0.0.zip` to that release. Ordinary pushes continue to update the demo site through its own workflow. [GitHub Releases](https://github.com/tbebekis/TripousJS/releases)
+Publish a stable [GitHub Release](https://github.com/tbebekis/TripousJS/releases) with a tag matching VERSION exactly (`vMAJOR.MINOR.PATCH`). The workflow checks the tag against the release commit and runs the bundle, JavaScript, NuGet and Maven checks. Version 1.0.0 was published manually and cannot be submitted again.
+
+After the checks pass, three jobs run independently.
+
+- GitHub attaches the browser ZIP to the release.
+- Download the TripousJS-NuGet artifact from the Actions run, extract it and upload the verified `.nupkg` manually to NuGet.
+- Approve the `maven-central` environment in GitHub to sign and submit the Maven bundle for validation. After `VALIDATED`, review the deployment in the Central Portal and click **Publish**.
+
+Retry only failed jobs in the same run. If Maven cannot confirm a previous submission, check the deployment ID and status in the Portal before proceeding.
+
+## Browser ZIP
 
 Built-in icons use the CSS classes `tp-icon tp-icon-search` (for example) and SVGs under `images/icons/`. Applications using their own `IcoClasses` must load the corresponding stylesheet themselves. Give icon-only buttons a text label or tooltip.
 

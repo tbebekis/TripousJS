@@ -1,20 +1,45 @@
-name: Attach browser package to GitHub Release
+name: Prepare TripousJS release
 
 on:
   release:
     types: [published]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
+  check-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify stable release, version, tag and commit
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: python3 TripousJS.Maven/central.py guard
+
+  shared-checks:
+    needs: check-release
+    uses: ./.github/workflows/check-bundles.yml
+
+  maven-ci:
+    needs: check-release
+    uses: ./.github/workflows/maven-ci.yml
+
   browser-package:
+    needs: [shared-checks, maven-ci]
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     env:
       RELEASE_TAG: ${{ github.event.release.tag_name }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-dotnet@v5
         with:
@@ -28,3 +53,38 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "$RELEASE_TAG" "TripousJS.Assets/obj/browser-package/TripousJS-${RELEASE_TAG#v}.zip" --repo "$GITHUB_REPOSITORY"
+
+  nuget-package:
+    needs: [shared-checks, maven-ci]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.x'
+      - name: Pack the Razor Class Library
+        run: dotnet pack TripousJS.Assets/TripousJS.Assets.csproj -c Release
+      - name: Verify the NuGet package
+        run: python Tools/check-nuget.py
+      - name: Save verified package for manual upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: TripousJS-NuGet-${{ github.event.release.tag_name }}-${{ github.run_attempt }}
+          path: TripousJS.Assets/bin/Release/TripousJS.*.nupkg
+          if-no-files-found: error
+
+  maven-central:
+    needs: [shared-checks, maven-ci]
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/maven-central.yml
+    with:
+      release_tag: ${{ github.event.release.tag_name }}
+      commit_sha: ${{ github.sha }}
