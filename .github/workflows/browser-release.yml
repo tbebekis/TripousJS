@@ -19,6 +19,9 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.x'
       - name: Build browser ZIP
         run: bash Tools/browser-package/build.sh "$RELEASE_TAG"
       - name: Attach ZIP to release

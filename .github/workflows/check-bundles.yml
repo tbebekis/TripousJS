@@ -16,6 +16,17 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.x'
+      - name: Check TripousJS versions
+        run: python Tools/version.py check
+      - name: Check release tag
+        if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: python Tools/version.py check --tag "$RELEASE_TAG"
+        shell: bash
       - name: Regenerate and compare bundles
         shell: bash
         run: |

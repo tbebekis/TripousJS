@@ -151,9 +151,26 @@ dotnet build TripousJS.Assets
 
 Commit the changed bundles together with their source fragments. Both the library build and `BuildPages` run TripousWebBundler. GitHub Actions regenerates the bundles in a separate directory on every push and pull request. It checks the five filenames and compares the files byte for byte. Keep LF line endings on all platforms.
 
+## TripousJS version
+
+[VERSION](VERSION) contains the release version in MAJOR.MINOR.PATCH form. Use Python 3 to check it against the JavaScript source, the generated runtime and the Maven development version. The check reads files only. Pass a tag to check a proposed release too.
+
+```bash
+python3 Tools/version.py check
+python3 Tools/version.py check --tag v1.0.0
+```
+
+To change the version, run one command with Python 3 and the .NET 10 SDK. For example, to prepare version 1.0.1, run the following command and commit the resulting changes together.
+
+```bash
+python3 Tools/version.py set 1.0.1
+```
+
+This updates VERSION, `tp.Version` in the source and regenerated `tp.js`, and the default Maven revision. It does not create a tag or publish packages. Local Maven installs add `-SNAPSHOT`. For a local release build use `mvn -f TripousJS.Maven/pom.xml -Drevision="$(cat VERSION)" clean package`. See the [Maven guide](TripousJS.Maven/ReadMe.md) for standalone installation.
+
 ## Browser ZIP
 
-When a GitHub Release is published from a version tag such as `v26.12.02.1`, GitHub Actions builds and attaches `TripousJS-26.12.02.1.zip` to that release. Ordinary pushes continue to update the demo site through its own workflow. [GitHub Releases](https://github.com/tbebekis/TripousJS/releases)
+When a GitHub Release is published from a version tag such as `v1.0.0`, GitHub Actions builds and attaches `TripousJS-1.0.0.zip` to that release. Ordinary pushes continue to update the demo site through its own workflow. [GitHub Releases](https://github.com/tbebekis/TripousJS/releases)
 
 Built-in icons use the CSS classes `tp-icon tp-icon-search` (for example) and SVGs under `images/icons/`. Applications using their own `IcoClasses` must load the corresponding stylesheet themselves. Give icon-only buttons a text label or tooltip.
 
@@ -161,10 +178,10 @@ Set `data-theme` on `body` to `Dark`, `Slate`, `Forest` or `Coffee` to use dark-
 
 Extract the ZIP and open `index.html` for a working grid and dialog example. To use the library in your own site, copy the `tripous/` folder to your static files and use the example's `<link>` and `<script>` tags. Keep the folder structure so the CSS can find its images.
 
-To build the ZIP locally, run this from the repository root with the .NET 10 SDK, Bash, and `zip` installed.
+The ZIP build checks versions before regenerating the bundles. Build locally with Python 3, the .NET 10 SDK, Bash and `zip`. Omit the tag to use VERSION directly. An explicit tag must match VERSION exactly, including the `v` prefix.
 
 ```sh
-bash Tools/browser-package/build.sh v26.12.02.1
+bash Tools/browser-package/build.sh
 ```
 
 The archive is written to `TripousJS.Assets/obj/browser-package/`.
