@@ -103,6 +103,9 @@
     <profiles>
         <profile>
             <id>release</id>
+            <properties>
+                <release.attachments>true</release.attachments>
+            </properties>
             <build>
                 <plugins>
                     <plugin>
@@ -165,6 +168,68 @@
                                 </configuration>
                             </execution>
                         </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <profile>
+            <id>central</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-enforcer-plugin</artifactId>
+                        <version>3.6.2</version>
+                        <executions>
+                            <execution>
+                                <id>check-signing-inputs</id>
+                                <goals>
+                                    <goal>enforce</goal>
+                                </goals>
+                                <configuration>
+                                    <rules>
+                                        <requireProperty>
+                                            <property>release.attachments</property>
+                                            <message>Enable both profiles with -Prelease,central.</message>
+                                        </requireProperty>
+                                        <requireReleaseVersion/>
+                                        <requireProperty>
+                                            <property>gpg.keyname</property>
+                                            <message>Select the signing key with -Dgpg.keyname=FINGERPRINT.</message>
+                                            <regex>[0-9a-fA-F]{40}|[0-9a-fA-F]{64}</regex>
+                                        </requireProperty>
+                                    </rules>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-gpg-plugin</artifactId>
+                        <version>3.2.8</version>
+                        <configuration>
+                            <bestPractices>true</bestPractices>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>sign-release</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>sign</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.sonatype.central</groupId>
+                        <artifactId>central-publishing-maven-plugin</artifactId>
+                        <version>0.12.0</version>
+                        <extensions>true</extensions>
+                        <configuration>
+                            <skipUpload>true</skipUpload>
+                            <autoPublish>false</autoPublish>
+                            <checksums>all</checksums>
+                        </configuration>
                     </plugin>
                 </plugins>
             </build>

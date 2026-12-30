@@ -57,6 +57,22 @@ The main JAR contains the browser runtime. The `sources` JAR keeps the original 
 
 The `release` profile attaches the two additional JARs. The version still comes from `-Drevision`. This command builds and tests the files locally without signing or uploading them.
 
+## Test the signed Central bundle locally
+
+Run the following command from the repository root with Python 3, Maven, a JDK and GnuPG (`gpg` and `gpgconf`) on the path.
+
+```bash
+python3 TripousJS.Maven/test-central.py --dry-run
+```
+
+The test checks the shared version and creates a temporary GnuPG home, a disposable signing key, empty Maven settings and a fresh local Maven repository. Maven downloads its plugins and dependencies on each run. Keep Maven online because offline mode skips the bundling goal even when the build reports success.
+
+The test runs `clean deploy` with both `release` and `central` active. The Central plugin has `skipUpload` enabled. It writes `TripousJS.Maven/target/central-publishing/central-bundle.zip` locally. The test compares the POM and three JARs with the build output and verifies each detached signature and its signer. It also checks MD5, SHA-1, SHA-256 and SHA-512 for each artifact.
+
+The test removes its temporary key and repository on exit. The ZIP remains in `target` until the next clean build. Never publish a test bundle. Local verification does not perform Central Portal validation.
+
+To verify an existing bundle against the current build, run `python3 TripousJS.Maven/test-central.py --verify FINGERPRINT` with the full signing or primary key fingerprint and the corresponding public key in the active GnuPG home.
+
 ## Use in Spring Boot MVC
 
 Spring Boot MVC serves the files under `META-INF/resources/_content/TripousJS/` with its standard static resource configuration. The following paths are relative to the application root. They work in an index page served at either `/` or `/minicrm/`. For nested pages, use your template engine's context-relative URL helper.
