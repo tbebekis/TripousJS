@@ -450,7 +450,7 @@ tp.ControlToolBar.prototype.ButtonClass = null;
  *
  * @implements {tp.ICommandProperty}
  * @example
- * <a id="ButtonEx1" data-command="Home" data-ico-classes="fa fa-home">Home</a>
+ * <a id="ButtonEx1" data-command="Home" data-ico-classes="tp-icon tp-icon-home">Home</a>
  * <script>
  *     var Button = new tp.ButtonEx("#ButtonEx1");
  * </script>

@@ -2236,3 +2236,32 @@ input[type=text].tp-Grid-InplaceEditor {
 .tp-StatusBarCompact > .tp-StatusBarItem {
     padding: 3px 6px;
 }
+
+/* Tripous toolbar and menu icons */
+.tp-icon::before {
+    content: "";
+    display: inline-block;
+    width: 1.15em;
+    height: 1.15em;
+    vertical-align: middle;
+    background: center / contain no-repeat var(--tp-icon);
+}
+
+.tp-icon-insert { --tp-icon: url("../images/icons/insert.svg"); }
+.tp-icon-delete { --tp-icon: url("../images/icons/delete.svg"); }
+.tp-icon-edit { --tp-icon: url("../images/icons/edit.svg"); }
+.tp-icon-search { --tp-icon: url("../images/icons/search.svg"); }
+.tp-icon-save { --tp-icon: url("../images/icons/save.svg"); }
+.tp-icon-cancel { --tp-icon: url("../images/icons/cancel.svg"); }
+.tp-icon-first { --tp-icon: url("../images/icons/first.svg"); }
+.tp-icon-previous { --tp-icon: url("../images/icons/previous.svg"); }
+.tp-icon-next { --tp-icon: url("../images/icons/next.svg"); }
+.tp-icon-last { --tp-icon: url("../images/icons/last.svg"); }
+.tp-icon-list { --tp-icon: url("../images/icons/list.svg"); }
+.tp-icon-exit { --tp-icon: url("../images/icons/exit.svg"); }
+.tp-icon-home { --tp-icon: url("../images/icons/home.svg"); }
+.tp-icon-info { --tp-icon: url("../images/icons/info.svg"); }
+.tp-icon-calculator { --tp-icon: url("../images/icons/calculator.svg"); }
+.tp-icon-film { --tp-icon: url("../images/icons/film.svg"); }
+.tp-icon-building { --tp-icon: url("../images/icons/building.svg"); }
+.tp-icon-bolt { --tp-icon: url("../images/icons/bolt.svg"); }

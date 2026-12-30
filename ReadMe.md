@@ -79,7 +79,7 @@ The library includes text and number editors, combo boxes, lists, trees, menus, 
 
 ## Repository structure
 
-- `TripousJS.Assets` is a Razor Class Library with package ID `TripousJS`. Its `wwwroot` contains the shared CSS, fonts, images, and generated JavaScript bundles. ASP.NET Core serves them under `/_content/TripousJS/`.
+- `TripousJS.Assets` is a Razor Class Library with package ID `TripousJS`. Its `wwwroot` contains the shared CSS, images, and generated JavaScript bundles. ASP.NET Core serves them under `/_content/TripousJS/`.
 - `TripousJS.Demo` is an ASP.NET Core MVC application that references the library and hosts the catalog of 107 interactive HTML demos. The same catalog and pages are used for GitHub Pages.
 - `TripousJS.Tests` contains JavaScript unit tests.
 - `Tools/TripousWebBundler` appears under `Tools` in the solution and builds the five JavaScript bundles from the source fragments in `TripousJS.Assets/js-src/`.
@@ -111,8 +111,6 @@ Add a project reference to `TripousJS.Assets/TripousJS.Assets.csproj` and enable
 ```cshtml
 <link rel="stylesheet" href="~/_content/TripousJS/css/tp-Variables.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/_content/TripousJS/css/tp.css" asp-append-version="true" />
-<link rel="stylesheet" href="~/_content/TripousJS/css/font-awesome.css" asp-append-version="true" />
-<link rel="stylesheet" href="~/_content/TripousJS/css/glyphicons.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/_content/TripousJS/css/tp-UI.css" asp-append-version="true" />
 <script src="~/_content/TripousJS/js/tp.js" asp-append-version="true"></script>
 <script src="~/_content/TripousJS/js/tp-Data.js" asp-append-version="true"></script>
@@ -157,7 +155,9 @@ Commit the changed bundles together with their source fragments. Both the librar
 
 When a GitHub Release is published from a version tag such as `v26.12.02.1`, GitHub Actions builds and attaches `TripousJS-26.12.02.1.zip` to that release. Ordinary pushes continue to update the demo site through its own workflow. [GitHub Releases](https://github.com/tbebekis/TripousJS/releases)
 
-Extract the ZIP and open `index.html` for a working grid and dialog example. To use the library in your own site, copy the `tripous/` folder to your static files and use the example's `<link>` and `<script>` tags. Keep the folder structure so the CSS can find its fonts and images.
+Built-in icons use the CSS classes `tp-icon tp-icon-search` (for example) and SVGs under `images/icons/`. Applications using their own `IcoClasses` must load the corresponding stylesheet themselves. Give icon-only buttons a text label or tooltip.
+
+Extract the ZIP and open `index.html` for a working grid and dialog example. To use the library in your own site, copy the `tripous/` folder to your static files and use the example's `<link>` and `<script>` tags. Keep the folder structure so the CSS can find its images.
 
 To build the ZIP locally, run this from the repository root with the .NET 10 SDK, Bash, and `zip` installed.
 

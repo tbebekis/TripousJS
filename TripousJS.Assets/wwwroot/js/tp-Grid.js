@@ -3124,10 +3124,10 @@ tp.Grid = class extends tp.Control  {
         this.pnlFooter = new tp.GridSummariesPanel(this, this.Handle);     // footer panel
         this.pnlBottom = new tp.GridBottomPanel(this, this.Handle);        // bottom panel (used just for horizontal scrolling only)
 
-        this.fButtonInsert = this.AddToolBarButton('GridRowInsert', '', 'Insert', 'fa fa-plus', '', false);
-        this.fButtonDelete = this.AddToolBarButton('GridRowDelete', '', 'Delete', 'fa fa-minus', '', false);
-        this.fButtonEdit = this.AddToolBarButton('GridRowEdit', '', 'Edit', 'fa fa-edit', '', false);
-        this.fButtonFind = this.AddToolBarButton('GridRowFind', '', 'Find', 'fa fa-search', '', false);
+        this.fButtonInsert = this.AddToolBarButton('GridRowInsert', '', 'Insert', 'tp-icon tp-icon-insert', '', false);
+        this.fButtonDelete = this.AddToolBarButton('GridRowDelete', '', 'Delete', 'tp-icon tp-icon-delete', '', false);
+        this.fButtonEdit = this.AddToolBarButton('GridRowEdit', '', 'Edit', 'tp-icon tp-icon-edit', '', false);
+        this.fButtonFind = this.AddToolBarButton('GridRowFind', '', 'Find', 'tp-icon tp-icon-search', '', false);
 
         this.fButtonInsert.Visible = false;
         this.fButtonDelete.Visible = false;

@@ -19,7 +19,7 @@ mkdir -p "$output"
 staging=$(mktemp -d "$output/.staging.XXXXXX")
 trap 'rm -rf -- "$staging"' EXIT
 mkdir -p "$staging/content/tripous"
-for directory in js css fonts images; do
+for directory in js css images; do
     cp -R "$assets/wwwroot/$directory" "$staging/content/tripous/"
 done
 cp "$repo_root/LICENSE" "$package_tools/index.html" "$staging/content/"
