@@ -1,6 +1,6 @@
 # TripousJS
 
-[Browse the TripousJS demos](https://tbebekis.github.io/TripousJS/) · [Download the browser ZIP](https://github.com/tbebekis/TripousJS/releases/latest)
+[Browse the TripousJS demos](https://tbebekis.github.io/TripousJS/) · [Download the browser ZIP](https://github.com/tbebekis/TripousJS/releases/latest) · [Maven Central](https://central.sonatype.com/artifact/io.github.tbebekis/tripous-js/1.0.0)
 
 [Tripous.Seven](https://github.com/tbebekis/Tripous.Seven) is a sibling C# framework that uses TripousJS.
 
@@ -80,6 +80,7 @@ The library includes text and number editors, combo boxes, lists, trees, menus, 
 ## Repository structure
 
 - `TripousJS.Assets` is a Razor Class Library with package ID `TripousJS`. Its `wwwroot` contains the shared CSS, images, and generated JavaScript bundles. ASP.NET Core serves them under `/_content/TripousJS/`.
+- [TripousJS.Maven](TripousJS.Maven/ReadMe.md) packages the runtime bundles, CSS and icons as a resource JAR for Java web applications.
 - `TripousJS.Demo` is an ASP.NET Core MVC application that references the library and hosts the catalog of 107 interactive HTML demos. The same catalog and pages are used for GitHub Pages.
 - `TripousJS.Tests` contains JavaScript unit tests.
 - `Tools/TripousWebBundler` appears under `Tools` in the solution and builds the five JavaScript bundles from the source fragments in `TripousJS.Assets/js-src/`.
@@ -103,6 +104,20 @@ dotnet run --project TripousJS.Demo
 ```
 
 Open `http://localhost:5090/` and choose **Static demos** for the shared HTML catalog or **Web demos** for examples that call an ASP.NET Core endpoint.
+
+## Use the assets from Maven Central
+
+Add [TripousJS 1.0.0](https://central.sonatype.com/artifact/io.github.tbebekis/tripous-js/1.0.0) to the `<dependencies>` section of your application's `pom.xml`. Maven downloads the JAR directly. You do not need a local checkout, .NET or Node.js.
+
+```xml
+<dependency>
+    <groupId>io.github.tbebekis</groupId>
+    <artifactId>tripous-js</artifactId>
+    <version>1.0.0</version>
+</dependency>
+```
+
+With its default static resource configuration, Spring Boot MVC serves the files under `_content/TripousJS/` relative to the application root. For example, an application mounted at `/minicrm/` serves the core script at `/minicrm/_content/TripousJS/js/tp.js`. See the [Spring Boot MVC example](TripousJS.Maven/ReadMe.md#use-in-spring-boot-mvc) for the stylesheet and script order.
 
 ## Use the assets from ASP.NET Core
 
@@ -188,4 +203,4 @@ The archive is written to `TripousJS.Assets/obj/browser-package/`.
 
 ## Planned package manager distribution
 
-The plan is to ship the same runtime assets and version through NuGet, npm, and Maven.
+NuGet and npm packages are planned for future releases.
