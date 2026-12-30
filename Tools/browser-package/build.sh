@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-tag=${1:-}
-if [[ ! "$tag" =~ ^v?[0-9][A-Za-z0-9._+-]*$ ]]; then
-    echo "Usage: bash Tools/browser-package/build.sh <release-tag> (for example v26.12.02.1)" >&2
+if (( $# > 1 )); then
+    echo "Usage: bash Tools/browser-package/build.sh [vMAJOR.MINOR.PATCH]" >&2
     exit 2
 fi
 
@@ -11,7 +10,13 @@ package_tools=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 repo_root=$(cd -- "$package_tools/../.." && pwd)
 assets="$repo_root/TripousJS.Assets"
 output="$assets/obj/browser-package"
-archive="TripousJS-${tag#v}.zip"
+check=(python3 "$repo_root/Tools/version.py" check)
+if (( $# == 1 )); then
+    check+=("--tag=$1")
+fi
+"${check[@]}"
+version=$(cat "$repo_root/VERSION")
+archive="TripousJS-$version.zip"
 
 dotnet msbuild "$assets/TripousJS.Assets.csproj" -target:BuildJavaScriptBundles -property:Configuration=Release
 
