@@ -6849,6 +6849,32 @@ tp.Button.prototype.fClickHandler = null;
 tp.Ui.RegisterType(["Button", "tp-Button"], tp.Button);
 
 // ● 170-toolbar.js
+/**
+ * Sets a toolbar or tree image. Only local Tripous PNG routes have two palettes.
+ * @param {HTMLElement} Element The icon element.
+ * @param {string} Value The original image URL, or an empty string to clear it.
+ * @internal
+ */
+tp.SetToolBarImage = function (Element, Value) {
+    const Style = Element.style;
+    Style.background = "";
+    Element.classList.remove("tp-toolbar-image");
+    Style.removeProperty("--tp-icon-light");
+    Style.removeProperty("--tp-icon-dark");
+    if (tp.IsBlank(Value)) {
+        return;
+    }
+
+    const Match = /^(\/(?!\/)(?:[^?#]*\/)?images\/toolbar\/)([^/?#"]+\.png)$/u.exec(Value);
+    if (Match) {
+        Style.setProperty("--tp-icon-light", 'url("' + Value + '")');
+        Style.setProperty("--tp-icon-dark", 'url("' + Match[1] + 'dark/' + Match[2] + '")');
+        Element.classList.add("tp-toolbar-image");
+    } else {
+        Style.backgroundImage = 'url("' + Value + '")';
+    }
+};
+
 // ● button-ex ico mode
 /**
  * Indicates the existence and position of a ButtonEx icon.
@@ -7524,7 +7550,7 @@ tp.ButtonEx = class extends tp.Component {
         Value = tp.IsNil(Value) ? "" : String(Value);
         if (this.fImageElement instanceof HTMLElement) {
             tp.RemoveClasses(this.fImageElement, this.fIcoClasses);
-            this.fImageElement.style.background = "";
+            tp.SetToolBarImage(this.fImageElement, "");
             this.fImageUrl = "";
             tp.AddClasses(this.fImageElement, Value);
         }
@@ -7546,9 +7572,8 @@ tp.ButtonEx = class extends tp.Component {
         Value = tp.IsNil(Value) ? "" : String(Value);
         if (this.fImageElement instanceof HTMLElement) {
             tp.RemoveClasses(this.fImageElement, this.fIcoClasses);
-            this.fImageElement.style.background = "";
             this.fIcoClasses = "";
-            this.fImageElement.style.backgroundImage = tp.IsBlank(Value) ? "" : "url(\"" + Value + "\")";
+            tp.SetToolBarImage(this.fImageElement, Value);
             this.fImageElement.style.backgroundRepeat = "no-repeat";
             this.fImageElement.style.backgroundPosition = "center center";
             this.fImageElement.style.backgroundSize = "90%";
@@ -22720,7 +22745,7 @@ tp.TreeNode = class extends tp.Object {
         Value = tp.IsNil(Value) ? "" : String(Value);
         if (this.fImageElement instanceof HTMLElement) {
             tp.RemoveClasses(this.fImageElement, this.fIcoClasses);
-            this.fImageElement.style.background = "";
+            tp.SetToolBarImage(this.fImageElement, "");
             this.fImageUrl = "";
             tp.AddClasses(this.fImageElement, Value);
         }
@@ -22744,10 +22769,9 @@ tp.TreeNode = class extends tp.Object {
         if (this.fImageElement instanceof HTMLElement) {
             tp.RemoveClasses(this.fImageElement, this.fIcoClasses);
             this.fIcoClasses = "";
-            this.fImageElement.style.background = "";
+            tp.SetToolBarImage(this.fImageElement, Value);
             if (!tp.IsBlank(Value)) {
                 tp.SetStyle(this.fImageElement, {
-                    backgroundImage: "url(\"" + Value + "\")",
                     backgroundRepeat: "no-repeat",
                     backgroundPosition: "center center",
                     backgroundSize: "75%"

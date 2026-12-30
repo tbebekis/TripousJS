@@ -2247,21 +2247,100 @@ input[type=text].tp-Grid-InplaceEditor {
     background: center / contain no-repeat var(--tp-icon);
 }
 
-.tp-icon-insert { --tp-icon: url("../images/icons/insert.svg"); }
-.tp-icon-delete { --tp-icon: url("../images/icons/delete.svg"); }
-.tp-icon-edit { --tp-icon: url("../images/icons/edit.svg"); }
-.tp-icon-search { --tp-icon: url("../images/icons/search.svg"); }
-.tp-icon-save { --tp-icon: url("../images/icons/save.svg"); }
-.tp-icon-cancel { --tp-icon: url("../images/icons/cancel.svg"); }
-.tp-icon-first { --tp-icon: url("../images/icons/first.svg"); }
-.tp-icon-previous { --tp-icon: url("../images/icons/previous.svg"); }
-.tp-icon-next { --tp-icon: url("../images/icons/next.svg"); }
-.tp-icon-last { --tp-icon: url("../images/icons/last.svg"); }
-.tp-icon-list { --tp-icon: url("../images/icons/list.svg"); }
-.tp-icon-exit { --tp-icon: url("../images/icons/exit.svg"); }
-.tp-icon-home { --tp-icon: url("../images/icons/home.svg"); }
-.tp-icon-info { --tp-icon: url("../images/icons/info.svg"); }
-.tp-icon-calculator { --tp-icon: url("../images/icons/calculator.svg"); }
-.tp-icon-film { --tp-icon: url("../images/icons/film.svg"); }
-.tp-icon-building { --tp-icon: url("../images/icons/building.svg"); }
-.tp-icon-bolt { --tp-icon: url("../images/icons/bolt.svg"); }
+/* Only the built-in images opt in. Standalone pages keep the light artwork. */
+.tp-toolbar-image {
+    background-image: var(--tp-icon);
+}
+
+body:is([data-theme="Dark"], [data-theme="Slate"], [data-theme="Forest"], [data-theme="Coffee"]) :is(.tp-icon, .tp-toolbar-image) {
+    --tp-icon: var(--tp-icon-dark, var(--tp-icon-light));
+}
+
+@media (prefers-color-scheme: dark) {
+    body[data-theme="Default"] :is(.tp-icon, .tp-toolbar-image) {
+        --tp-icon: var(--tp-icon-dark, var(--tp-icon-light));
+    }
+}
+
+.tp-icon, .tp-toolbar-image {
+    --tp-icon: var(--tp-icon-light);
+}
+
+.tp-icon-insert {
+    --tp-icon-light: url("../images/icons/insert.svg");
+    --tp-icon-dark: url("../images/icons/dark/insert.svg");
+}
+.tp-icon-delete {
+    --tp-icon-light: url("../images/icons/delete.svg");
+    --tp-icon-dark: url("../images/icons/dark/delete.svg");
+}
+.tp-icon-edit {
+    --tp-icon-light: url("../images/icons/edit.svg");
+    --tp-icon-dark: url("../images/icons/dark/edit.svg");
+}
+.tp-icon-search {
+    --tp-icon-light: url("../images/icons/search.svg");
+    --tp-icon-dark: url("../images/icons/dark/search.svg");
+}
+.tp-icon-save {
+    --tp-icon-light: url("../images/icons/save.svg");
+    --tp-icon-dark: url("../images/icons/dark/save.svg");
+}
+.tp-icon-cancel {
+    --tp-icon-light: url("../images/icons/cancel.svg");
+    --tp-icon-dark: url("../images/icons/dark/cancel.svg");
+}
+.tp-icon-first {
+    --tp-icon-light: url("../images/icons/first.svg");
+    --tp-icon-dark: url("../images/icons/dark/first.svg");
+}
+.tp-icon-previous {
+    --tp-icon-light: url("../images/icons/previous.svg");
+    --tp-icon-dark: url("../images/icons/dark/previous.svg");
+}
+.tp-icon-next {
+    --tp-icon-light: url("../images/icons/next.svg");
+    --tp-icon-dark: url("../images/icons/dark/next.svg");
+}
+.tp-icon-last {
+    --tp-icon-light: url("../images/icons/last.svg");
+    --tp-icon-dark: url("../images/icons/dark/last.svg");
+}
+.tp-icon-list {
+    --tp-icon-light: url("../images/icons/list.svg");
+    --tp-icon-dark: url("../images/icons/dark/list.svg");
+}
+.tp-icon-exit {
+    --tp-icon-light: url("../images/icons/exit.svg");
+    --tp-icon-dark: url("../images/icons/dark/exit.svg");
+}
+.tp-icon-home {
+    --tp-icon-light: url("../images/icons/home.svg");
+    --tp-icon-dark: url("../images/icons/dark/home.svg");
+}
+.tp-icon-info {
+    --tp-icon-light: url("../images/icons/info.svg");
+    --tp-icon-dark: url("../images/icons/dark/info.svg");
+}
+.tp-icon-calculator {
+    --tp-icon-light: url("../images/icons/calculator.svg");
+    --tp-icon-dark: url("../images/icons/dark/calculator.svg");
+}
+.tp-icon-film {
+    --tp-icon-light: url("../images/icons/film.svg");
+    --tp-icon-dark: url("../images/icons/dark/film.svg");
+}
+.tp-icon-building {
+    --tp-icon-light: url("../images/icons/building.svg");
+    --tp-icon-dark: url("../images/icons/dark/building.svg");
+}
+.tp-icon-bolt {
+    --tp-icon-light: url("../images/icons/bolt.svg");
+    --tp-icon-dark: url("../images/icons/dark/bolt.svg");
+}
+
+/* Dim disabled Tripous icons against the toolbar's own surface. */
+body[data-theme] .tp-ToolButton.tp-Disabled:has(> .tp-toolbar-image) {
+    background-color: transparent;
+    opacity: .55;
+}

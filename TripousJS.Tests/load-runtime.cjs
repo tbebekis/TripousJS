@@ -2,7 +2,7 @@ const { readFileSync } = require("node:fs");
 const { resolve } = require("node:path");
 const { createContext, runInContext } = require("node:vm");
 
-function loadRuntime() {
+function loadRuntime(...bundles) {
     // Defer DOM-ready callbacks and leave HTML culture detection unset.
     const context = createContext({
         document: {
@@ -14,7 +14,7 @@ function loadRuntime() {
         }
     });
 
-    for (const name of ["tp.js", "tp-Data.js"]) {
+    for (const name of ["tp.js", "tp-Data.js", ...bundles]) {
         const filename = resolve(__dirname, "../TripousJS.Assets/wwwroot/js", name);
         runInContext(readFileSync(filename, "utf8"), context, { filename });
     }

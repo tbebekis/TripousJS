@@ -157,6 +157,8 @@ When a GitHub Release is published from a version tag such as `v26.12.02.1`, Git
 
 Built-in icons use the CSS classes `tp-icon tp-icon-search` (for example) and SVGs under `images/icons/`. Applications using their own `IcoClasses` must load the corresponding stylesheet themselves. Give icon-only buttons a text label or tooltip.
 
+Set `data-theme` on `body` to `Dark`, `Slate`, `Forest` or `Coffee` to use dark-background icons. `Default` follows the system. `Light` or no attribute uses the original icons. Run `python3 Tools/dark-icons.py` after editing the original SVGs and commit both palettes. WebDesk hosts should serve matching `/images/toolbar/name.png` and `/images/toolbar/dark/name.png` images, including under an application path. Other image URLs remain unchanged.
+
 Extract the ZIP and open `index.html` for a working grid and dialog example. To use the library in your own site, copy the `tripous/` folder to your static files and use the example's `<link>` and `<script>` tags. Keep the folder structure so the CSS can find its images.
 
 To build the ZIP locally, run this from the repository root with the .NET 10 SDK, Bash, and `zip` installed.

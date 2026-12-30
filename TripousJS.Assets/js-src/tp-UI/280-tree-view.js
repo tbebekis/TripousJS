@@ -443,7 +443,7 @@ tp.TreeNode = class extends tp.Object {
         Value = tp.IsNil(Value) ? "" : String(Value);
         if (this.fImageElement instanceof HTMLElement) {
             tp.RemoveClasses(this.fImageElement, this.fIcoClasses);
-            this.fImageElement.style.background = "";
+            tp.SetToolBarImage(this.fImageElement, "");
             this.fImageUrl = "";
             tp.AddClasses(this.fImageElement, Value);
         }
@@ -467,10 +467,9 @@ tp.TreeNode = class extends tp.Object {
         if (this.fImageElement instanceof HTMLElement) {
             tp.RemoveClasses(this.fImageElement, this.fIcoClasses);
             this.fIcoClasses = "";
-            this.fImageElement.style.background = "";
+            tp.SetToolBarImage(this.fImageElement, Value);
             if (!tp.IsBlank(Value)) {
                 tp.SetStyle(this.fImageElement, {
-                    backgroundImage: "url(\"" + Value + "\")",
                     backgroundRepeat: "no-repeat",
                     backgroundPosition: "center center",
                     backgroundSize: "75%"
