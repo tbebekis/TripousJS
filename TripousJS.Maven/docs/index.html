@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>TripousJS @project.version@ for Maven</title>
+    <style>
+        body { max-width: 48rem; margin: 3rem auto; padding: 0 1rem; font: 1rem/1.6 system-ui, sans-serif; color: #17283e; }
+        a { color: #07599d; }
+        pre { overflow: auto; padding: 1rem; background: #eff5fa; border-left: 3px solid #19766f; }
+    </style>
+</head>
+<body>
+<main>
+    <h1>TripousJS @project.version@</h1>
+    <p>TripousJS provides browser controls, data binding and a WebDesk workspace. The Maven dependency
+        adds static resources to your application. All controls run in the browser.</p>
+    <h2>Add the dependency</h2>
+    <pre><code>&lt;dependency&gt;
+    &lt;groupId&gt;io.github.tbebekis&lt;/groupId&gt;
+    &lt;artifactId&gt;tripous-js&lt;/artifactId&gt;
+    &lt;version&gt;@project.version@&lt;/version&gt;
+&lt;/dependency&gt;</code></pre>
+    <h2>Try a dialog in Spring Boot MVC</h2>
+    <p>Save this page as <code>src/main/resources/static/index.html</code>. Start the application,
+        open its root URL and click the button. The relative URLs also work under a context path such as
+        <code>/minicrm/</code>. For nested pages, generate URLs relative to the application root.</p>
+    <pre><code>&lt;!doctype html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;
+    &lt;meta charset="utf-8"&gt;
+    &lt;title&gt;Dialog example&lt;/title&gt;
+    &lt;link rel="stylesheet" href="_content/TripousJS/css/tp-Variables.css"&gt;
+    &lt;link rel="stylesheet" href="_content/TripousJS/css/tp.css"&gt;
+    &lt;link rel="stylesheet" href="_content/TripousJS/css/tp-UI.css"&gt;
+    &lt;script src="_content/TripousJS/js/tp.js"&gt;&lt;/script&gt;
+    &lt;script src="_content/TripousJS/js/tp-Data.js"&gt;&lt;/script&gt;
+    &lt;script src="_content/TripousJS/js/tp-UI.js"&gt;&lt;/script&gt;
+    &lt;script src="_content/TripousJS/js/tp-Grid.js"&gt;&lt;/script&gt;
+    &lt;script src="_content/TripousJS/js/tp-WebDesk.js"&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+    &lt;button id="About" type="button"&gt;Show version&lt;/button&gt;
+    &lt;script&gt;
+        tp.Ready(function () {
+            var button = new tp.Button("#About");
+            button.On(tp.Events.Click, function () {
+                tp.InfoBox("TripousJS " + tp.Version);
+            });
+        });
+    &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+    <h2>Locate the resources</h2>
+    <p>The runtime JAR stores the five bundles, stylesheets and theme icons under
+        <code>META-INF/resources/_content/TripousJS/</code>. Keep the directory structure intact
+        so the stylesheets can locate their SVG icons. The sources JAR groups the original JavaScript
+        fragments by bundle under <code>TripousJS.Assets/js-src/</code>.</p>
+    <p><a href="https://tbebekis.github.io/TripousJS/">Browse the demos</a> ·
+        <a href="https://github.com/tbebekis/TripousJS">Project repository</a> ·
+        <a href="LICENSE">MIT license</a></p>
+</main>
+</body>
+</html>

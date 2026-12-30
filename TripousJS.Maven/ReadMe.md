@@ -43,6 +43,20 @@ python3 TripousJS.Maven/version.py check 1.0.0
 python3 TripousJS.Maven/test-version.py
 ```
 
+## Prepare a local release
+
+From the repository root, verify the shared version and build the three JARs in `TripousJS.Maven/target/`. The profile uses Maven and a JDK. The verification scripts use Python 3.
+
+```bash
+python3 Tools/version.py check &&
+mvn -f TripousJS.Maven/pom.xml -Prelease -Drevision="$(cat VERSION)" clean package &&
+python3 TripousJS.Maven/test-package.py
+```
+
+The main JAR contains the browser runtime. The `sources` JAR keeps the original JavaScript files under `TripousJS.Assets/js-src/`. Extract the `javadoc` JAR and open `index.html` for the dependency declaration and a complete dialog example. Each JAR includes the MIT license and a resolved POM.
+
+The `release` profile attaches the two additional JARs. The version still comes from `-Drevision`. This command builds and tests the files locally without signing or uploading them.
+
 ## Use in Spring Boot MVC
 
 Spring Boot MVC serves the files under `META-INF/resources/_content/TripousJS/` with its standard static resource configuration. The following paths are relative to the application root. They work in an index page served at either `/` or `/minicrm/`. For nested pages, use your template engine's context-relative URL helper.

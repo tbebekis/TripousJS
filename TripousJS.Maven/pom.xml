@@ -18,6 +18,18 @@
             <url>https://opensource.org/license/mit</url>
         </license>
     </licenses>
+    <developers>
+        <developer>
+            <id>tbebekis</id>
+            <name>Theodoros Bebekis</name>
+            <url>https://github.com/tbebekis</url>
+        </developer>
+    </developers>
+    <scm>
+        <connection>scm:git:https://github.com/tbebekis/TripousJS.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/tbebekis/TripousJS.git</developerConnection>
+        <url>https://github.com/tbebekis/TripousJS</url>
+    </scm>
 
     <properties>
         <revision>1.0.0-SNAPSHOT</revision>
@@ -87,4 +99,75 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <id>release</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-resources-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>prepare-browser-guide</id>
+                                <phase>prepare-package</phase>
+                                <goals>
+                                    <goal>copy-resources</goal>
+                                </goals>
+                                <configuration>
+                                    <outputDirectory>${project.build.directory}/guide</outputDirectory>
+                                    <resources>
+                                        <resource>
+                                            <directory>docs</directory>
+                                            <filtering>true</filtering>
+                                            <includes>
+                                                <include>index.html</include>
+                                            </includes>
+                                        </resource>
+                                        <resource>
+                                            <directory>..</directory>
+                                            <includes>
+                                                <include>LICENSE</include>
+                                            </includes>
+                                        </resource>
+                                    </resources>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-jar-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>javascript-sources</id>
+                                <goals>
+                                    <goal>jar</goal>
+                                </goals>
+                                <configuration>
+                                    <classifier>sources</classifier>
+                                    <classesDirectory>${project.basedir}/..</classesDirectory>
+                                    <includes>
+                                        <include>TripousJS.Assets/js-src/**/*.js</include>
+                                        <include>LICENSE</include>
+                                    </includes>
+                                </configuration>
+                            </execution>
+                            <execution>
+                                <id>browser-guide</id>
+                                <goals>
+                                    <goal>jar</goal>
+                                </goals>
+                                <configuration>
+                                    <classifier>javadoc</classifier>
+                                    <classesDirectory>${project.build.directory}/guide</classesDirectory>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>
