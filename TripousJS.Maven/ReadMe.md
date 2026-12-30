@@ -1,0 +1,50 @@
+# TripousJS for Maven
+
+This project packages the browser files from [TripousJS.Assets/wwwroot](../TripousJS.Assets/wwwroot/) as a resource JAR. The JAR has no Java classes or runtime dependencies. A checkout of the TripousJS repository already contains the generated JavaScript bundles. Packaging requires Maven and a JDK. It works without .NET or Node.js.
+
+## Install locally
+
+Run this from the TripousJS repository root. The build was tested with JDK 25 and Maven 3.9.16.
+
+```bash
+mvn -f TripousJS.Maven/pom.xml clean install
+```
+
+This installs the development snapshot in your local Maven repository. Add the dependency to your web application.
+
+```xml
+<dependency>
+    <groupId>io.github.tbebekis</groupId>
+    <artifactId>tripous-js</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+</dependency>
+```
+
+Each developer or build agent needs the local installation until a release is available from a shared repository. After changing assets, repeat the clean install, rebuild the consuming application and restart it. For changes to JavaScript, edit the [source fragments](../TripousJS.Assets/js-src/) and [regenerate the bundles](../ReadMe.md#work-on-the-javascript-runtime) first.
+
+## Use in Spring Boot MVC
+
+Spring Boot MVC serves the files under `META-INF/resources/_content/TripousJS/` with its standard static resource configuration. The following paths are relative to the application root. They work in an index page served at either `/` or `/minicrm/`. For nested pages, use your template engine's context-relative URL helper.
+
+```html
+<link rel="stylesheet" href="_content/TripousJS/css/tp-Variables.css">
+<link rel="stylesheet" href="_content/TripousJS/css/tp.css">
+<link rel="stylesheet" href="_content/TripousJS/css/tp-UI.css">
+<script src="_content/TripousJS/js/tp.js"></script>
+<script src="_content/TripousJS/js/tp-Data.js"></script>
+<script src="_content/TripousJS/js/tp-UI.js"></script>
+<script src="_content/TripousJS/js/tp-Grid.js"></script>
+<script src="_content/TripousJS/js/tp-WebDesk.js"></script>
+```
+
+To try the [grid and dialog example](../Tools/browser-package/index.html), copy it to a test application's `src/main/resources/static/index.html` and replace the `tripous/` prefix in its stylesheet and script URLs with `_content/TripousJS/`. Start the application, open its root page and check for the two customer rows. Click **About this example** to open the information dialog.
+
+The CSS resolves the light and dark SVG icons relative to its own location. Set `data-theme` on the page body to `Light`, `Dark`, `Slate`, `Forest`, `Coffee` or `Default`. The Default setting follows the system color preference. WebDesk toolbar PNGs under `/images/toolbar/` belong to the host application.
+
+## Check the package
+
+```bash
+jar tf TripousJS.Maven/target/tripous-js-1.0.0-SNAPSHOT.jar
+```
+
+The runtime contains five JavaScript bundles, three stylesheets and two sets of 18 SVG icons under `images/icons/` and `images/icons/dark/`. The [MIT license](../LICENSE) is in `META-INF/LICENSE`. Demo images, source fragments and fonts are excluded.
