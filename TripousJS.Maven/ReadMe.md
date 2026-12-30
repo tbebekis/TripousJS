@@ -79,6 +79,25 @@ The test removes its temporary key and repository on exit. The ZIP remains in `t
 
 To verify an existing bundle against the current build, run `python3 TripousJS.Maven/test-central.py --verify FINGERPRINT` with the full signing or primary key fingerprint and the corresponding public key in the active GnuPG home.
 
+## Maven Central release workflow
+
+[Stage TripousJS for manual publication](../.github/workflows/maven-central.yml) is a reusable workflow with no independent trigger. The shared release workflow must call it after the common checks and Maven CI pass. Pass the event's `release_tag` and full `commit_sha` as strings. Give the calling job `contents: read` for checkout and `actions: read` for recovery. Do not inherit secrets.
+
+The workflow checks the published release, repository, stable tag, event SHA, checked-out commit and shared version before requesting approval for the `maven-central` environment. It checks the tag again after approval. The manually published 1.0.0 is excluded. Maven attempts for the same tag run serially.
+
+1. Approve only the intended release commit in GitHub. The signing step imports the dedicated CI key from `GPG_PRIVATE_KEY` into a temporary GnuPG home, checks the pinned fingerprint in `central.py` and signs with `GPG_PASSPHRASE`. Rotate the pinned fingerprint with the CI key.
+2. Maven builds locally with upload disabled. The workflow verifies the package and signatures and saves the signed ZIP and its SHA-256 manifest as a GitHub Actions artifact before contacting Central.
+3. The submission checks the POM and three JARs against Maven Central. An identical publication is skipped. Partial or conflicting results stop the job. For a new release, the workflow uses `CENTRAL_USERNAME` and `CENTRAL_PASSWORD` to submit the ZIP in `USER_MANAGED` mode and saves the returned deployment ID in a second artifact before polling.
+4. At `VALIDATED`, review the deployment ID, version, commit and digest in the job summary. The final **Publish** action belongs to the maintainer in the [Central Portal](https://central.sonatype.com/).
+
+### Recover a failed validation check
+
+Use **Re-run failed jobs** on the original release run while its artifacts are retained. The workflow checks both `central-vX.Y.Z-bundle` and `central-vX.Y.Z-receipt` against the run, commit, version and digest. With a matching receipt it resumes the status check without signing or uploading again.
+
+If the receipt is missing, an upload may have succeeded. Check the original logs and Portal before taking further action. A retry without both records, an expired artifact, another run's records or a conflict requires manual review. Preserve both artifacts outside Actions before retention expires if longer recovery is needed. A summary alone cannot restore the bundle.
+
+Run `python3 -B TripousJS.Maven/test-release.py` for offline event, retry and simulated Portal tests. The Central dry run above includes these tests and exercises noninteractive signing with a passphrase-protected disposable key.
+
 ## Use in Spring Boot MVC
 
 Spring Boot MVC serves the files under `META-INF/resources/_content/TripousJS/` with its standard static resource configuration. The following paths are relative to the application root. They work in an index page served at either `/` or `/minicrm/`. For nested pages, use your template engine's context-relative URL helper.

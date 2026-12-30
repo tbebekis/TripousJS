@@ -1,0 +1,89 @@
+name: Stage TripousJS for manual Maven Central publication
+
+on:
+  workflow_call:
+    inputs:
+      release_tag:
+        required: true
+        type: string
+      commit_sha:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  RELEASE_TAG: ${{ inputs.release_tag }}
+  COMMIT_SHA: ${{ inputs.commit_sha }}
+
+jobs:
+  check-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - run: python3 TripousJS.Maven/central.py guard
+
+  stage:
+    needs: check-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: maven-central
+    concurrency:
+      group: tripous-central-${{ inputs.release_tag }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recheck tag after approval
+        run: python3 TripousJS.Maven/central.py guard
+      - name: Check release history and restore a known deployment
+        id: history
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 TripousJS.Maven/central.py recover
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: steps.history.outputs.mode == 'new'
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Sign and verify all artifacts locally
+        if: steps.history.outputs.mode == 'new'
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: python3 TripousJS.Maven/central.py prepare
+      - name: Preserve exact signed bytes before submission
+        if: steps.history.outputs.mode == 'new'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: central-${{ inputs.release_tag }}-bundle
+          path: |
+            ${{ runner.temp }}/maven-submission/central-bundle.zip
+            ${{ runner.temp }}/maven-submission/bundle.json
+          if-no-files-found: error
+      - name: Submit once for manual publication
+        if: steps.history.outputs.mode == 'new'
+        env:
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+        run: python3 TripousJS.Maven/central.py submit
+      - name: Preserve deployment ID before polling
+        if: steps.history.outputs.mode == 'new'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: central-${{ inputs.release_tag }}-receipt
+          path: ${{ runner.temp }}/maven-submission/receipt.json
+          if-no-files-found: error
+      - name: Wait for validation without publishing
+        env:
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+        run: python3 TripousJS.Maven/central.py validate

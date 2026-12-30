@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import os
+import secrets
 from pathlib import Path
 import subprocess
 import sys
@@ -54,29 +55,26 @@ def verify_bundle(path, fingerprint, env):
     print(f"Verified TripousJS {VERSION} bundle, four signatures and sixteen checksums")
 
 
-def dry_run(bundle):
+def dry_run():
+    import central
+
     subprocess.run([sys.executable, MODULE.parent / "Tools/version.py", "check"], check=True)
+    subprocess.run([sys.executable, "-B", MODULE / "test-release.py"], check=True)
     with tempfile.TemporaryDirectory() as folder:
-        root = Path(folder)
-        home = root / "keys"
-        home.mkdir(mode=0o700)
-        settings = root / "settings.xml"
-        settings.write_text("<settings/>")
-        env = dict(os.environ, GNUPGHOME=str(home))
+        env = dict(os.environ, GNUPGHOME=folder)
+        passphrase = secrets.token_urlsafe(32)
+        gpg = ["gpg", "--batch", "--pinentry-mode", "loopback", "--passphrase-fd", "0"]
         try:
-            subprocess.run(["gpg", "--batch", "--pinentry-mode", "loopback", "--passphrase", "",
-                            "--quick-generate-key", "TripousJS test <test@example.invalid>",
-                            "rsa2048", "sign", "1d"], env=env, check=True)
+            subprocess.run([*gpg, "--quick-generate-key", "TripousJS test <test@example.invalid>",
+                            "rsa2048", "sign", "1d"], input=passphrase.encode(), env=env, check=True)
             keys = subprocess.check_output(["gpg", "--batch", "--with-colons", "--list-secret-keys"],
                                            env=env, text=True)
             fingerprint, = [line.split(":")[9] for line in keys.splitlines() if line.startswith("fpr:")]
-            subprocess.run(["mvn", "-B", "-ntp", "-s", settings, "-f", MODULE / "pom.xml",
-                            "-Prelease,central", f"-Drevision={VERSION}", f"-Dgpg.keyname={fingerprint}",
-                            f"-Dmaven.repo.local={root / 'repo'}", "clean", "deploy"], env=env, check=True)
-            subprocess.run([sys.executable, MODULE / "test-package.py"], check=True)
-            verify_bundle(bundle, fingerprint, env)
+            private_key = subprocess.check_output([*gpg, "--armor", "--export-secret-keys", fingerprint],
+                                                  input=passphrase.encode(), env=env)
         finally:
             subprocess.run(["gpgconf", "--kill", "gpg-agent"], env=env, check=True)
+        central.build(Path(folder) / "test.zip", fingerprint, private_key, passphrase)
 
 
 if __name__ == "__main__":
@@ -87,6 +85,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
     bundle = TARGET / "central-publishing/central-bundle.zip"
     if args.dry_run:
-        dry_run(bundle)
+        dry_run()
     else:
         verify_bundle(bundle, args.verify, os.environ)
