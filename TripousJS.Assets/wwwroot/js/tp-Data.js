@@ -672,7 +672,8 @@ tp.DataColumn = class extends tp.Object {
      * @returns {string} Returns the display title.
      */
     get DisplayTitle() {
-        return !tp.IsBlank(this.Title) ? this.Title : tp.SplitOnUpperCase(this.Alias || this.Name);
+        var Caption = !tp.IsBlank(this.Title) && this.Title !== this.Name ? this.Title : tp.SplitOnUpperCase(this.Alias || this.Name);
+        return tp._L(this.TitleKey || this.Title || this.Name, Caption);
     }
     /**
      * Gets the tooltip text.

@@ -86,7 +86,7 @@ tp.WebFormPageHandler = class {
             ClassName: Form.JsFormClassType,
             DisplayMode: tp.WebFormDisplayMode.TabPage,
             ParentControl: Page,
-            Title: !tp.IsBlankString(Form.Title) ? Form.Title : Form.Name,
+            Title: tp._L(Form.TitleKey || Form.Title, Form.Title || Form.Name),
             WebFormDef: Form,
             Packet: Packet,
             Options: Options || null,
@@ -179,7 +179,7 @@ tp.WebFormPageHandler = class {
             Form = Packet ? Packet.Form : null;
             if (!Form)
                 throw new Error("WebForm not returned: " + WebFormName);
-            Page = TabControl.AddPage(!tp.IsBlankString(Form.Title) ? Form.Title : Form.Name);
+            Page = TabControl.AddPage(tp.EncodeHtml(tp._L(Form.TitleKey || Form.Title, Form.Title || Form.Name)));
             Page.AppPageName = FormId;
             Page.AppPageHandler = this;
             Page.Handle.innerHTML = Form.Html || "";

@@ -373,9 +373,9 @@ tp.WebForm = class extends tp.Component {
         if (this.Context instanceof tp.WebFormContext) {
             this.Context.Title = this.TitleText;
             if (this.ParentControl instanceof tp.TabPage)
-                this.ParentControl.Title = this.TitleText;
+                this.ParentControl.Title = tp.EncodeHtml(this.TitleText);
             else if (this.ParentControl instanceof tp.Window)
-                this.ParentControl.Title = this.TitleText;
+                this.ParentControl.Title = tp.EncodeHtml(this.TitleText);
         }
     }
     /**
@@ -811,7 +811,7 @@ tp.SelectFilterRow = class extends tp.Component {
      */
     ApplyDefaults() {
         if (this.elText instanceof HTMLElement)
-            this.elText.textContent = this.Title || this.FilterName;
+            this.elText.textContent = tp._L(this.TitleKey || this.Title, this.Title || this.FilterName);
         this.SetComboValue(this.BoolOpCombo, this.BoolOp || "And");
         this.SetComboValue(this.ConditionOpCombo, this.ConditionOp || "Equal");
         this.UpdateValueControlVisibility();
@@ -1261,7 +1261,7 @@ tp.WebFormPageHandler = class {
             ClassName: Form.JsFormClassType,
             DisplayMode: tp.WebFormDisplayMode.TabPage,
             ParentControl: Page,
-            Title: !tp.IsBlankString(Form.Title) ? Form.Title : Form.Name,
+            Title: tp._L(Form.TitleKey || Form.Title, Form.Title || Form.Name),
             WebFormDef: Form,
             Packet: Packet,
             Options: Options || null,
@@ -1354,7 +1354,7 @@ tp.WebFormPageHandler = class {
             Form = Packet ? Packet.Form : null;
             if (!Form)
                 throw new Error("WebForm not returned: " + WebFormName);
-            Page = TabControl.AddPage(!tp.IsBlankString(Form.Title) ? Form.Title : Form.Name);
+            Page = TabControl.AddPage(tp.EncodeHtml(tp._L(Form.TitleKey || Form.Title, Form.Title || Form.Name)));
             Page.AppPageName = FormId;
             Page.AppPageHandler = this;
             Page.Handle.innerHTML = Form.Html || "";
@@ -1892,7 +1892,7 @@ tp.WebDataForm = class extends tp.WebForm {
         Menu.setAttribute("role", "menu");
         Menu.setAttribute("aria-label", "Home");
 
-        const Show = this.CreateElement("button", "", "Show FactBox");
+        const Show = this.CreateElement("button", "", tp._L("Show FactBox"));
         Show.type = "button";
         Show.setAttribute("role", "menuitemcheckbox");
         Show.addEventListener("click", () => {
@@ -1901,7 +1901,7 @@ tp.WebDataForm = class extends tp.WebForm {
             Home.focus();
         });
 
-        const Copy = this.CreateElement("button", "", "Copy FactBox");
+        const Copy = this.CreateElement("button", "", tp._L("Copy FactBox"));
         Copy.type = "button";
         Copy.setAttribute("role", "menuitem");
         Copy.addEventListener("click", () => {
@@ -1944,7 +1944,12 @@ tp.WebDataForm = class extends tp.WebForm {
      * @returns {tp.ButtonEx} Returns the created button.
      */
     AddToolBarButton(Command, ToolTip, ImageFileName) {
-        var Button = this.ToolBar.AddButton(Command, Command, null, ToolTip, "", "", this.GetToolBarImageUrl(ImageFileName));
+        ToolTip = ToolTip || Command;
+        var Shortcut = ToolTip.indexOf(" (");
+        var Key = Shortcut < 0 ? ToolTip : ToolTip.substring(0, Shortcut);
+        var Caption = tp._L(Key);
+        var Hint = Caption + ToolTip.substring(Key.length);
+        var Button = this.ToolBar.AddButton(Caption, Command, null, Hint, "", "", this.GetToolBarImageUrl(ImageFileName));
         this.Buttons[Command] = Button;
         return Button;
     }
@@ -1957,8 +1962,8 @@ tp.WebDataForm = class extends tp.WebForm {
         this.SelectBar = new tp.ControlBar(Element);
         tp.AddClass(this.SelectBar.Handle, tp.Classes.WebDataFormSelectBar);
         this.SelectCombo = this.SelectBar.AddComboBox([], 0, 180);
-        this.SelectBar.AddButton("Execute", "Execute", null, "Execute", "", "", this.GetToolBarImageUrl("lightning.png"));
-        this.SelectBar.AddButton("ClearFilter", "Clear Filter", null, "Clear Filter", "", "", this.GetToolBarImageUrl("textfield_clear.png"));
+        this.SelectBar.AddButton(tp._L("Execute"), "Execute", null, tp._L("Execute"), "", "", this.GetToolBarImageUrl("lightning.png"));
+        this.SelectBar.AddButton(tp._L("Clear Filter"), "ClearFilter", null, tp._L("Clear Filter"), "", "", this.GetToolBarImageUrl("textfield_clear.png"));
         this.SelectBar.On("ButtonClick", this.HandleSelectBarButtonClick, this);
     }
     /**
@@ -2277,8 +2282,8 @@ tp.WebDataForm = class extends tp.WebForm {
         var Title = Panel.ownerDocument.createElement("div");
         var Empty = Panel.ownerDocument.createElement("div");
         tp.AddClass(Title, tp.Classes.Title);
-        Title.textContent = SelectName || "";
-        Empty.textContent = "No filters";
+        Title.textContent = tp._L(SelectName, SelectName || "");
+        Empty.textContent = tp._L("No filters");
         Panel.appendChild(Title);
         Panel.appendChild(Empty);
     }
@@ -2741,15 +2746,15 @@ tp.WebDataForm = class extends tp.WebForm {
         } else {
             const Tabs = new tp.TabControl(Host);
             this.FactBoxTabControl = Tabs;
-            Tabs.AddPage("Info").Handle.appendChild(this.CreateInfoFactBoxPage());
+            Tabs.AddPage(tp.EncodeHtml(tp._L("Info"))).Handle.appendChild(this.CreateInfoFactBoxPage());
             if (this.CanShowDataFactBox()) {
-                Tabs.AddPage("Data").Handle.appendChild(this.CreateDataFactBoxPage());
+                Tabs.AddPage(tp.EncodeHtml(tp._L("Data"))).Handle.appendChild(this.CreateDataFactBoxPage());
             }
             for (const FactBox of this.FactBoxes) {
                 if (FactBox === this.GetStructureFactBox()) {
                     continue;
                 }
-                Tabs.AddPage(FactBox.Title || FactBox.Name).Handle.appendChild(this.RenderFactBoxPage(FactBox));
+                Tabs.AddPage(tp.EncodeHtml(tp._L(FactBox.TitleKey || FactBox.Title, FactBox.Title || FactBox.Name))).Handle.appendChild(this.RenderFactBoxPage(FactBox));
             }
             Tabs.SelectedIndex = 0;
         }
@@ -3094,7 +3099,7 @@ tp.WebDataForm = class extends tp.WebForm {
         for (Index = 0; Index < Fields.length; Index++) {
             Field = Fields[Index];
             Values = [
-                Field.Title || "",
+                tp._L(Field.TitleKey || Field.Title, Field.Title || ""),
                 Field.Name || "",
                 Field.IsVisible === true ? "x" : "",
                 Field.IsVisible === true ? "" : "x",
@@ -4387,7 +4392,7 @@ tp.ShowWebFormModalAsync = async function (Name, Options, HostClass = "") {
     let Resolve;
     const Closed = new Promise(Result => { Resolve = Result; });
     const Dialog = new tp.ContentWindow({
-        Text: Form.Title,
+        Text: tp.EncodeHtml(tp._L(Form.TitleKey || Form.Title, Form.Title || Form.Name)),
         Width: Math.min(1100, document.documentElement.clientWidth - 24),
         Height: Math.min(700, document.documentElement.clientHeight - 24),
         Content: Host,
@@ -4407,7 +4412,7 @@ tp.ShowWebFormModalAsync = async function (Name, Options, HostClass = "") {
             ClassName: Form.JsFormClassType,
             DisplayMode: tp.WebFormDisplayMode.Dialog,
             ParentControl: Dialog,
-            Title: Form.Title,
+            Title: tp._L(Form.TitleKey || Form.Title, Form.Title || Form.Name),
             WebFormDef: Form,
             Packet: Packet,
             Options: Options,
@@ -5154,7 +5159,7 @@ tp.WebItemPageBuilder = class {
      */
     CreateAccordionGroup(Accordion, Title, Expanded) {
         var Index = Accordion.Count;
-        var Item = Accordion.AddItem(Title);
+        var Item = Accordion.AddItem(tp.EncodeHtml(Title));
         var TitleElement;
         if (Item instanceof HTMLElement) {
             TitleElement = Accordion.TitleElementOf(Item);
@@ -5317,7 +5322,7 @@ tp.WebItemPageBuilder = class {
         Accordion = this.CreateAccordion(Parent);
         for (Index = 0; Index < GroupNames.length; Index++) {
             GroupName = GroupNames[Index];
-            GroupContent = this.CreateAccordionGroup(Accordion, GroupName, tp.IsSameText(GroupName, "General"));
+            GroupContent = this.CreateAccordionGroup(Accordion, tp._L(GroupName), tp.IsSameText(GroupName, "General"));
             if (!(GroupContent instanceof HTMLElement))
                 continue;
             ColumnRoot = this.CreateColumnRoot(GroupContent);
@@ -5373,7 +5378,7 @@ tp.WebItemPageBuilder = class {
         if (!(Table instanceof tp.DataTable))
             return "";
         Source = Table.DisplayTitle || Table.Title || Table.Caption || Table.Name;
-        return tp.IsBlank(Source) ? Table.Name : tp.SplitOnUpperCase(String(Source));
+        return tp._L(Table.TitleKey || Source, tp.IsBlank(Source) ? Table.Name : tp.SplitOnUpperCase(String(Source)));
     }
     /**
      * Creates the root tab control for the generated item page.
@@ -6082,7 +6087,7 @@ tp.WebItemPageBuilder = class {
         TabControl.Handle.style.marginTop = "0";
         TabControl.On("SelectedIndexChanged", this.RefreshDetailGridLayout, this);
         for (Index = 0; Index < Details.length; Index++) {
-            DetailPage = TabControl.AddPage(this.GetTableTitle(Details[Index]));
+            DetailPage = TabControl.AddPage(tp.EncodeHtml(this.GetTableTitle(Details[Index])));
             if (DetailPage instanceof tp.TabPage)
                 this.BuildDetailBranch(DetailPage.Handle, Details[Index], MasterSource, false);
         }
@@ -6140,7 +6145,7 @@ tp.WebItemPageBuilder = class {
         this.DetailTabControl = TabControl;
         TabControl.On("SelectedIndexChanged", this.RefreshDetailGridLayout, this);
         for (Index = 0; Index < Details.length; Index++) {
-            DetailPage = TabControl.AddPage(this.GetTableTitle(Details[Index]));
+            DetailPage = TabControl.AddPage(tp.EncodeHtml(this.GetTableTitle(Details[Index])));
             if (DetailPage instanceof tp.TabPage)
                 this.BuildDetailBranch(DetailPage.Handle, Details[Index], ParentSource, true);
         }
@@ -6204,7 +6209,7 @@ tp.WebItemPageBuilder = class {
         var TopPage;
         this.RootTabControl = this.CreateRootTabControl(this.Form.ItemPage);
         this.RootTabControl.On("SelectedIndexChanged", this.RefreshDetailGridLayout, this);
-        TopPage = this.RootTabControl.AddPage(this.GetTableTitle(TopTable));
+        TopPage = this.RootTabControl.AddPage(tp.EncodeHtml(this.GetTableTitle(TopTable)));
         if (TopPage instanceof tp.TabPage)
             this.BuildTopTablePageLayout(TopTable, TopPage.Handle);
         this.RootTabControl.SelectedIndex = 0;

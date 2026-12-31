@@ -709,7 +709,7 @@ tp.WebItemPageBuilder = class {
      */
     CreateAccordionGroup(Accordion, Title, Expanded) {
         var Index = Accordion.Count;
-        var Item = Accordion.AddItem(Title);
+        var Item = Accordion.AddItem(tp.EncodeHtml(Title));
         var TitleElement;
         if (Item instanceof HTMLElement) {
             TitleElement = Accordion.TitleElementOf(Item);
@@ -872,7 +872,7 @@ tp.WebItemPageBuilder = class {
         Accordion = this.CreateAccordion(Parent);
         for (Index = 0; Index < GroupNames.length; Index++) {
             GroupName = GroupNames[Index];
-            GroupContent = this.CreateAccordionGroup(Accordion, GroupName, tp.IsSameText(GroupName, "General"));
+            GroupContent = this.CreateAccordionGroup(Accordion, tp._L(GroupName), tp.IsSameText(GroupName, "General"));
             if (!(GroupContent instanceof HTMLElement))
                 continue;
             ColumnRoot = this.CreateColumnRoot(GroupContent);
@@ -928,7 +928,7 @@ tp.WebItemPageBuilder = class {
         if (!(Table instanceof tp.DataTable))
             return "";
         Source = Table.DisplayTitle || Table.Title || Table.Caption || Table.Name;
-        return tp.IsBlank(Source) ? Table.Name : tp.SplitOnUpperCase(String(Source));
+        return tp._L(Table.TitleKey || Source, tp.IsBlank(Source) ? Table.Name : tp.SplitOnUpperCase(String(Source)));
     }
     /**
      * Creates the root tab control for the generated item page.
@@ -1637,7 +1637,7 @@ tp.WebItemPageBuilder = class {
         TabControl.Handle.style.marginTop = "0";
         TabControl.On("SelectedIndexChanged", this.RefreshDetailGridLayout, this);
         for (Index = 0; Index < Details.length; Index++) {
-            DetailPage = TabControl.AddPage(this.GetTableTitle(Details[Index]));
+            DetailPage = TabControl.AddPage(tp.EncodeHtml(this.GetTableTitle(Details[Index])));
             if (DetailPage instanceof tp.TabPage)
                 this.BuildDetailBranch(DetailPage.Handle, Details[Index], MasterSource, false);
         }
@@ -1695,7 +1695,7 @@ tp.WebItemPageBuilder = class {
         this.DetailTabControl = TabControl;
         TabControl.On("SelectedIndexChanged", this.RefreshDetailGridLayout, this);
         for (Index = 0; Index < Details.length; Index++) {
-            DetailPage = TabControl.AddPage(this.GetTableTitle(Details[Index]));
+            DetailPage = TabControl.AddPage(tp.EncodeHtml(this.GetTableTitle(Details[Index])));
             if (DetailPage instanceof tp.TabPage)
                 this.BuildDetailBranch(DetailPage.Handle, Details[Index], ParentSource, true);
         }
@@ -1759,7 +1759,7 @@ tp.WebItemPageBuilder = class {
         var TopPage;
         this.RootTabControl = this.CreateRootTabControl(this.Form.ItemPage);
         this.RootTabControl.On("SelectedIndexChanged", this.RefreshDetailGridLayout, this);
-        TopPage = this.RootTabControl.AddPage(this.GetTableTitle(TopTable));
+        TopPage = this.RootTabControl.AddPage(tp.EncodeHtml(this.GetTableTitle(TopTable)));
         if (TopPage instanceof tp.TabPage)
             this.BuildTopTablePageLayout(TopTable, TopPage.Handle);
         this.RootTabControl.SelectedIndex = 0;

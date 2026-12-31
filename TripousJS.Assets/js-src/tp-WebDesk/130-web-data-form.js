@@ -469,7 +469,7 @@ tp.WebDataForm = class extends tp.WebForm {
         Menu.setAttribute("role", "menu");
         Menu.setAttribute("aria-label", "Home");
 
-        const Show = this.CreateElement("button", "", "Show FactBox");
+        const Show = this.CreateElement("button", "", tp._L("Show FactBox"));
         Show.type = "button";
         Show.setAttribute("role", "menuitemcheckbox");
         Show.addEventListener("click", () => {
@@ -478,7 +478,7 @@ tp.WebDataForm = class extends tp.WebForm {
             Home.focus();
         });
 
-        const Copy = this.CreateElement("button", "", "Copy FactBox");
+        const Copy = this.CreateElement("button", "", tp._L("Copy FactBox"));
         Copy.type = "button";
         Copy.setAttribute("role", "menuitem");
         Copy.addEventListener("click", () => {
@@ -521,7 +521,12 @@ tp.WebDataForm = class extends tp.WebForm {
      * @returns {tp.ButtonEx} Returns the created button.
      */
     AddToolBarButton(Command, ToolTip, ImageFileName) {
-        var Button = this.ToolBar.AddButton(Command, Command, null, ToolTip, "", "", this.GetToolBarImageUrl(ImageFileName));
+        ToolTip = ToolTip || Command;
+        var Shortcut = ToolTip.indexOf(" (");
+        var Key = Shortcut < 0 ? ToolTip : ToolTip.substring(0, Shortcut);
+        var Caption = tp._L(Key);
+        var Hint = Caption + ToolTip.substring(Key.length);
+        var Button = this.ToolBar.AddButton(Caption, Command, null, Hint, "", "", this.GetToolBarImageUrl(ImageFileName));
         this.Buttons[Command] = Button;
         return Button;
     }
@@ -534,8 +539,8 @@ tp.WebDataForm = class extends tp.WebForm {
         this.SelectBar = new tp.ControlBar(Element);
         tp.AddClass(this.SelectBar.Handle, tp.Classes.WebDataFormSelectBar);
         this.SelectCombo = this.SelectBar.AddComboBox([], 0, 180);
-        this.SelectBar.AddButton("Execute", "Execute", null, "Execute", "", "", this.GetToolBarImageUrl("lightning.png"));
-        this.SelectBar.AddButton("ClearFilter", "Clear Filter", null, "Clear Filter", "", "", this.GetToolBarImageUrl("textfield_clear.png"));
+        this.SelectBar.AddButton(tp._L("Execute"), "Execute", null, tp._L("Execute"), "", "", this.GetToolBarImageUrl("lightning.png"));
+        this.SelectBar.AddButton(tp._L("Clear Filter"), "ClearFilter", null, tp._L("Clear Filter"), "", "", this.GetToolBarImageUrl("textfield_clear.png"));
         this.SelectBar.On("ButtonClick", this.HandleSelectBarButtonClick, this);
     }
     /**
@@ -854,8 +859,8 @@ tp.WebDataForm = class extends tp.WebForm {
         var Title = Panel.ownerDocument.createElement("div");
         var Empty = Panel.ownerDocument.createElement("div");
         tp.AddClass(Title, tp.Classes.Title);
-        Title.textContent = SelectName || "";
-        Empty.textContent = "No filters";
+        Title.textContent = tp._L(SelectName, SelectName || "");
+        Empty.textContent = tp._L("No filters");
         Panel.appendChild(Title);
         Panel.appendChild(Empty);
     }
@@ -1318,15 +1323,15 @@ tp.WebDataForm = class extends tp.WebForm {
         } else {
             const Tabs = new tp.TabControl(Host);
             this.FactBoxTabControl = Tabs;
-            Tabs.AddPage("Info").Handle.appendChild(this.CreateInfoFactBoxPage());
+            Tabs.AddPage(tp.EncodeHtml(tp._L("Info"))).Handle.appendChild(this.CreateInfoFactBoxPage());
             if (this.CanShowDataFactBox()) {
-                Tabs.AddPage("Data").Handle.appendChild(this.CreateDataFactBoxPage());
+                Tabs.AddPage(tp.EncodeHtml(tp._L("Data"))).Handle.appendChild(this.CreateDataFactBoxPage());
             }
             for (const FactBox of this.FactBoxes) {
                 if (FactBox === this.GetStructureFactBox()) {
                     continue;
                 }
-                Tabs.AddPage(FactBox.Title || FactBox.Name).Handle.appendChild(this.RenderFactBoxPage(FactBox));
+                Tabs.AddPage(tp.EncodeHtml(tp._L(FactBox.TitleKey || FactBox.Title, FactBox.Title || FactBox.Name))).Handle.appendChild(this.RenderFactBoxPage(FactBox));
             }
             Tabs.SelectedIndex = 0;
         }
@@ -1671,7 +1676,7 @@ tp.WebDataForm = class extends tp.WebForm {
         for (Index = 0; Index < Fields.length; Index++) {
             Field = Fields[Index];
             Values = [
-                Field.Title || "",
+                tp._L(Field.TitleKey || Field.Title, Field.Title || ""),
                 Field.Name || "",
                 Field.IsVisible === true ? "x" : "",
                 Field.IsVisible === true ? "" : "x",

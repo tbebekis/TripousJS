@@ -365,9 +365,9 @@ tp.WebForm = class extends tp.Component {
         if (this.Context instanceof tp.WebFormContext) {
             this.Context.Title = this.TitleText;
             if (this.ParentControl instanceof tp.TabPage)
-                this.ParentControl.Title = this.TitleText;
+                this.ParentControl.Title = tp.EncodeHtml(this.TitleText);
             else if (this.ParentControl instanceof tp.Window)
-                this.ParentControl.Title = this.TitleText;
+                this.ParentControl.Title = tp.EncodeHtml(this.TitleText);
         }
     }
     /**

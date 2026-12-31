@@ -362,7 +362,7 @@ tp.ShowWebFormModalAsync = async function (Name, Options, HostClass = "") {
     let Resolve;
     const Closed = new Promise(Result => { Resolve = Result; });
     const Dialog = new tp.ContentWindow({
-        Text: Form.Title,
+        Text: tp.EncodeHtml(tp._L(Form.TitleKey || Form.Title, Form.Title || Form.Name)),
         Width: Math.min(1100, document.documentElement.clientWidth - 24),
         Height: Math.min(700, document.documentElement.clientHeight - 24),
         Content: Host,
@@ -382,7 +382,7 @@ tp.ShowWebFormModalAsync = async function (Name, Options, HostClass = "") {
             ClassName: Form.JsFormClassType,
             DisplayMode: tp.WebFormDisplayMode.Dialog,
             ParentControl: Dialog,
-            Title: Form.Title,
+            Title: tp._L(Form.TitleKey || Form.Title, Form.Title || Form.Name),
             WebFormDef: Form,
             Packet: Packet,
             Options: Options,

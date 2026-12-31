@@ -184,7 +184,7 @@ tp.SelectFilterRow = class extends tp.Component {
      */
     ApplyDefaults() {
         if (this.elText instanceof HTMLElement)
-            this.elText.textContent = this.Title || this.FilterName;
+            this.elText.textContent = tp._L(this.TitleKey || this.Title, this.Title || this.FilterName);
         this.SetComboValue(this.BoolOpCombo, this.BoolOp || "And");
         this.SetComboValue(this.ConditionOpCombo, this.ConditionOp || "Equal");
         this.UpdateValueControlVisibility();
