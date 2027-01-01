@@ -18015,6 +18015,13 @@ tp.LocatorBox = class extends tp.Control {
         this.SetSelectedIndex(0);
     }
     /**
+     * Indicates whether a locator popup currently owns Escape.
+     * @returns {boolean} True for an open result list or reference menu.
+     */
+    get HasOpenPopup() {
+        return this.fDropDownBox?.IsOpen === true || this.ReferenceContextMenu?.Menu?.Visible === true;
+    }
+    /**
      * Opens the drop-down.
      * @returns {void}
      */
@@ -18172,7 +18179,7 @@ tp.LocatorBox = class extends tp.Control {
         } else if (tp.IsKey(e, tp.Keys.Up) && this.fDropDownBox.IsOpen) {
             tp.CancelEvent(e, true);
             this.SetSelectedIndex(this.fSelectedIndex - 1);
-        } else if (tp.IsKey(e, tp.Keys.Escape)) {
+        } else if (tp.IsKey(e, tp.Keys.Escape) && this.fDropDownBox?.IsOpen) {
             tp.CancelEvent(e, true);
             this.CloseDropDown();
         }

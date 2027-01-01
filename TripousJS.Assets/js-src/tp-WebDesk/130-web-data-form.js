@@ -2243,13 +2243,15 @@ tp.WebDataForm = class extends tp.WebForm {
         IsCancelKey = HasModifier !== true && (tp.IsSameText(e.key, "Escape") || e.code === "Escape");
         if (IsSaveKey !== true && IsRefreshListKey !== true && IsListKey !== true && IsFindKey !== true && IsInsertKey !== true && IsEditKey !== true && IsDeleteKey !== true && IsCancelKey !== true)
             return;
-        // A locator or its menu handles Escape before the form cancels editing.
-        if (IsCancelKey && this.HomeMenu?.matches(":popover-open")) {
+        // Window capture runs before the popup and input handlers.
+        if (IsCancelKey && this.HomeMenu?.matches(":popover-open"))
             return;
-        }
-        if (IsCancelKey && e.target instanceof HTMLElement
-            && e.target.closest("." + tp.Classes.ContextMenu + ", ." + tp.Classes.LocatorBox + ", ." + tp.Classes.LocatorBoxDropDown)) {
-            return;
+        if (IsCancelKey && e.target instanceof HTMLElement) {
+            if (e.target.closest("." + tp.Classes.ContextMenu + ", ." + tp.Classes.LocatorBoxDropDown))
+                return;
+            const Host = e.target.closest("." + tp.Classes.LocatorBox);
+            if (Host && tp.GetComponent(Host)?.HasOpenPopup)
+                return;
         }
         if (this.ShouldIgnoreWindowShortcut())
             return;
