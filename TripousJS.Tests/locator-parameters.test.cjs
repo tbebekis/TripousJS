@@ -127,3 +127,58 @@ test("locator discards a popup choice after the source field changes", async () 
     Box.SelectCurrentRow();
     assert.equal(Selected, 1);
 });
+
+test("settlement browse and key reload bind the actual payment and ignore stale results", async () => {
+    const { tp, Box } = createEditor();
+    const Data = new tp.DataSet("Payments");
+    const Headers = Data.AddTable({
+        Name: "Payment",
+        Columns: ["Id", "PersonId", "CurrencyId"].map(Name => ({ Name, DataType: tp.DataType.String }))
+    });
+    Headers.AddRow("one", "P1", "EUR");
+    const Parent = Headers.AddRow("new", "P2", "USD");
+    const Lines = Data.AddTable({
+        Name: "Settlement", MasterTableName: "Payment", MasterField: "Id", DetailField: "PaymentId",
+        Columns: [{ Name: "PaymentId", DataType: tp.DataType.String }]
+    });
+    Box.TargetRow = Lines.AddRow("new");
+    Box.Info = new tp.LocatorInfo({ Locator: { Name: "Settlement", Parameters: [
+        { Name: "PartnerId", SourceScope: "Master", SourceField: "PersonId", DataType: "String" },
+        { Name: "CurrencyId", SourceScope: "Master", SourceField: "CurrencyId", DataType: "String" }
+    ] } });
+    const Sent = [];
+    tp.AjaxRequest.Execute = async (Operation, Params) => {
+        Sent.push(JSON.parse(JSON.stringify(Params)));
+        Parent.Set("CurrencyId", Sent.length === 1 ? "EUR" : "USD");
+        return { Status: "SingleResult", Count: 1, Table: {
+            Name: "Invoices", Columns: [{ Name: "Id", DataType: tp.DataType.String }],
+            Rows: [{ State: tp.DataRowState.Unchanged, Data: ["old"] }]
+        } };
+    };
+    Box.OnLocated = () => assert.fail("stale settlement");
+    await Box.SearchAsync(null, true);
+    assert.deepEqual(Sent[0].Parameters, { PartnerId: "P2", CurrencyId: "USD" });
+    assert.equal(Box.Result, null);
+    const Menu = Object.create(tp.ReferenceContextMenu.prototype);
+    Menu.LocatorBox = Box;
+    await Menu.SetReferenceValueAsync("old");
+    assert.equal(Sent[1].KeyValue, "old");
+    assert.deepEqual(Sent[1].Parameters, { PartnerId: "P2", CurrencyId: "EUR" });
+    const Request = Box.CreateRequest(null);
+    assert.equal(Box.MatchesRequest(Request, Box.TargetRow), true);
+    Parent.Set("PersonId", "P3");
+    assert.equal(Box.MatchesRequest(Request, Box.TargetRow), false);
+    Parent.Set("PersonId", "P2");
+    Headers.AddRow("another", "P2", "USD");
+    Box.TargetRow.Set("PaymentId", "another");
+    assert.equal(Box.MatchesRequest(Request, Box.TargetRow), false);
+    const Previous = Box.CreateRequest(null);
+    const Latest = Box.CreateRequest(null);
+    assert.equal(Box.MatchesRequest(Previous, Box.TargetRow), false);
+    assert.equal(Box.MatchesRequest(Latest, Box.TargetRow), true);
+    Headers.AddRow("another", "P3", "USD");
+    assert.equal(Box.CreateRequest(null).Parameters.PartnerId, null);
+    Box.TargetRow.Set("PaymentId", "missing");
+    assert.equal(Box.CreateRequest(null).Parameters.PartnerId, null);
+    assert.throws(() => new tp.LocatorInfo({ Locator: { Parameters: [{ SourceScope: "Unknown" }] } }));
+});

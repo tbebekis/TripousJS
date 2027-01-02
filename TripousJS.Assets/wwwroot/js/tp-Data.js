@@ -4377,7 +4377,7 @@ tp.LocatorDef = class {
         this.MaximumResultCount = 0;
         /**
          * Scalar inputs declared by the locator and their source fields.
-         * @type {Array<{Name:string, DataType:string, SourceField:string}>}
+         * @type {Array<{Name:string, DataType:string, SourceField:string, SourceScope:string}>}
          */
         this.Parameters = [];
         /**
@@ -4442,7 +4442,12 @@ tp.LocatorDef = class {
         this.Parameters = [];
         if (tp.IsArray(Source.Parameters)) {
             for (const Parameter of Source.Parameters) {
+                const Scope = Parameter.SourceScope ?? "Row";
+                if (Scope !== "Row" && Scope !== "Master") {
+                    tp.Throw("Invalid locator source scope: " + Scope);
+                }
                 this.Parameters.push({
+                    SourceScope: Scope,
                     Name: Parameter.Name,
                     DataType: Parameter.DataType,
                     SourceField: Parameter.SourceField
@@ -4461,18 +4466,47 @@ tp.LocatorDef = class {
         this.MapPlan = tp.IsObject(Source.MapPlan) ? new tp.LocatorMapPlan(Source.MapPlan) : null;
     }
     /**
-     * Captures only declared scalar values from the edited row.
+     * Resolves the immediate parent by relation key, including temporary keys on new records.
+     * @param {tp.DataRow|object|null} Row The edited detail.
+     * @returns {tp.DataRow|null} The unique parent or null.
+     */
+    GetMasterRow(Row) {
+        if (!this.Parameters.some(Item => Item.SourceScope === "Master") || !(Row instanceof tp.DataRow)
+            || Row.State === tp.DataRowState.Deleted || !Row.Table || tp.IsBlank(Row.Table.DetailField)) {
+            return null;
+        }
+        const Table = Row.Table;
+        const Master = Table.MasterTable;
+        if (!Master || Table.IndexOfColumn(Table.DetailField) < 0 || Master.IndexOfColumn(Table.MasterField) < 0) {
+            return null;
+        }
+        const Key = Row.Get(Table.DetailField);
+        let Match = null;
+        for (const Parent of Master.Rows) {
+            if (Parent.State !== tp.DataRowState.Deleted && Parent.Get(Table.MasterField) === Key) {
+                if (Match) {
+                    return null;
+                }
+                Match = Parent;
+            }
+        }
+        return Match;
+    }
+    /**
+     * Captures only declared scalar values from the edited row or its parent.
      * @param {tp.DataRow|object|null} Row The current work row.
+     * @param {tp.DataRow|null} [Master] The resolved parent.
      * @returns {object} Values keyed by the SQL parameter names.
      */
-    GetParameters(Row) {
+    GetParameters(Row, Master = this.GetMasterRow(Row)) {
         const Values = Object.create(null);
         for (const Parameter of this.Parameters) {
             let Value = null;
-            if (Row instanceof tp.DataRow) {
-                Value = Row.Get(Parameter.SourceField, null);
-            } else if (Row && Object.hasOwn(Row, Parameter.SourceField)) {
-                Value = Row[Parameter.SourceField];
+            const Source = Parameter.SourceScope === "Master" ? Master : Row;
+            if (Source instanceof tp.DataRow) {
+                Value = Source.Get(Parameter.SourceField, null);
+            } else if (Source && Object.hasOwn(Source, Parameter.SourceField)) {
+                Value = Source[Parameter.SourceField];
             }
             if (tp.IsNil(Value)) {
                 Value = null;

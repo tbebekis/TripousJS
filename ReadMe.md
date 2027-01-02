@@ -217,6 +217,19 @@ With its default static resource configuration, Spring Boot MVC serves the files
 
 Use this packet directly for commits and draft calculations. The server validates the names and order against its own schema. Update cached copies of `tp-Data.js` before enabling strict commit validation. The legacy `DataSet` format is unchanged.
 
+## Locator parameters in detail grids
+
+A locator normally reads its inputs from the edited row. Set `SourceScope` to `Master` on an input to read it from the immediate parent. For example, MiniErp searches for invoices from a payment settlement line using two fields on the payment header.
+
+```json
+[
+    { "Name": "PartnerId", "DataType": "String", "SourceField": "PersonId", "SourceScope": "Master" },
+    { "Name": "CurrencyId", "DataType": "String", "SourceField": "CurrencyId", "SourceScope": "Master" }
+]
+```
+
+The editor matches the detail key to the parent key, including temporary keys on new records. Only the two values travel in `Locator.Execute` as `Parameters`. The editor checks the row, parent and inputs again before accepting a reply or a selection from the open list. Update `tp-Data.js` and `tp-UI.js` together.
+
 ## Versioned deletion in Tripous.Seven
 
 Deploy both `tp-Data.js` and `tp-WebDesk.js` and refresh cached scripts before enabling required versions on the server. Older clients omit the version and the server will reject their requests when the policy is enabled.

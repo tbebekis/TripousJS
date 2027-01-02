@@ -64,6 +64,8 @@ tp.LocatorBox = class extends tp.Control {
         this.IsMultiRow = true;
         this.Value = null;
         this.Result = null;
+        this.fPendingRequest = null;
+        this.fRequestMaster = null;
         this.fResultRequest = null;
         this.fResultRow = null;
         this.TargetRow = null;
@@ -273,6 +275,8 @@ tp.LocatorBox = class extends tp.Control {
         this.ClearInputValues();
         this.Value = null;
         this.Result = null;
+        this.fPendingRequest = null;
+        this.fRequestMaster = null;
         this.fResultRequest = null;
         this.fResultRow = null;
         this.CloseDropDown();
@@ -528,6 +532,8 @@ tp.LocatorBox = class extends tp.Control {
         }
         this.Value = null;
         this.Result = null;
+        this.fPendingRequest = null;
+        this.fRequestMaster = null;
         this.fResultRequest = null;
         this.fResultRow = null;
         this.CloseDropDown();
@@ -567,7 +573,10 @@ tp.LocatorBox = class extends tp.Control {
             ReferenceField: this.ReferenceField || this.DataField
         };
         if (Locator && Locator.Parameters.length > 0) {
-            Request.Parameters = Locator.GetParameters(this.GetTargetRow());
+            const Row = this.GetTargetRow();
+            this.fPendingRequest = Request;
+            this.fRequestMaster = Locator.GetMasterRow(Row);
+            Request.Parameters = Locator.GetParameters(Row, this.fRequestMaster);
         }
         return Request;
     }
@@ -588,7 +597,10 @@ tp.LocatorBox = class extends tp.Control {
         if (!Locator || Locator.Parameters.length !== Object.keys(Request.Parameters).length) {
             return false;
         }
-        const Values = Locator.GetParameters(Row);
+        if (Request !== this.fPendingRequest || this.fRequestMaster !== Locator.GetMasterRow(Row)) {
+            return false;
+        }
+        const Values = Locator.GetParameters(Row, this.fRequestMaster);
         return Locator.Parameters.every(Parameter => Values[Parameter.Name] === Request.Parameters[Parameter.Name]);
     }
     /**
@@ -943,6 +955,16 @@ tp.LocatorBox = class extends tp.Control {
  * @type {string}
  */
 tp.LocatorBox.prototype.tpClass = "tp.LocatorBox";
+/**
+ * Most recent parameterized request created by this editor.
+ * @type {object|null}
+ */
+tp.LocatorBox.prototype.fPendingRequest = null;
+/**
+ * Local parent captured for the request. Never sent to the server.
+ * @type {tp.DataRow|null}
+ */
+tp.LocatorBox.prototype.fRequestMaster = null;
 /**
  * Request that supplied the displayed choices.
  * @type {object|null}
