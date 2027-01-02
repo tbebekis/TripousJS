@@ -160,6 +160,7 @@ tp.SortInfo.prototype.Reverse = false;
 tp.SortInfo.prototype.GetValueFunc = null;
 /**
  * Sorts an array in place by multiple properties.
+ * Null and undefined tie and sort first ascending and last descending.
  * @param {object[]} List A collection of plain objects or arrays.
  * @param {Array<string|number|tp.SortInfo|object>} SortInfos The sort information items.
  * @returns {void}
@@ -188,16 +189,25 @@ tp.ListSort = function (List, SortInfos) {
         var Item;
         var ValueA;
         var ValueB;
-        var Result = 0;
         for (ItemIndex = 0; ItemIndex < InfoList.length; ItemIndex++) {
             Item = InfoList[ItemIndex];
             ValueA = Item.GetValueFunc(A, Item);
             ValueB = Item.GetValueFunc(B, Item);
-            Result = ValueA === ValueB ? 0 : (Item.Reverse ? (ValueA > ValueB ? -1 : 1) : (ValueA < ValueB ? -1 : 1));
-            if (Result !== 0)
-                break;
+            if (ValueA === ValueB || (tp.IsNil(ValueA) && tp.IsNil(ValueB))) {
+                continue;
+            }
+            if (tp.IsNil(ValueA)) {
+                return Item.Reverse ? 1 : -1;
+            }
+            if (tp.IsNil(ValueB)) {
+                return Item.Reverse ? -1 : 1;
+            }
+            if (Item.Reverse) {
+                return ValueA > ValueB ? -1 : 1;
+            }
+            return ValueA < ValueB ? -1 : 1;
         }
-        return Result;
+        return 0;
     }
     if (!tp.IsArray(List) || !tp.IsArray(SortInfos) || SortInfos.length === 0)
         return;
